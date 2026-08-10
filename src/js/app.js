@@ -322,8 +322,7 @@
         'export': App.backup.exportarJSON,
         csv: exportCSV,
         'import': function () { $('[data-import-file]').click(); },
-        'banco-convidar': B.acoes.convidar,
-        'banco-sync': B.acoes.agora
+        'banco-convidar': B.acoes.convidar
       };
       if (actions[btn.dataset.action]) actions[btn.dataset.action]();
     });

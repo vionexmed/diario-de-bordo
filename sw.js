@@ -1,5 +1,5 @@
 /* ============ service worker: app shell offline ============ */
-var CACHE = "diario-de-bordo-v7";
+var CACHE = "diario-de-bordo-v8";
 
 var SHELL = [
   './',

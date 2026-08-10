@@ -175,10 +175,10 @@ App.banco = (function () {
   function pintar() {
     var txt = {
       iniciando: 'Conectando ao banco de dados…',
-      salvando: 'Salvando no banco de dados…',
-      ok: 'Tudo salvo no banco. Quem abrir o app vê os mesmos gastos.',
+      salvando: 'Salvando…',
+      ok: 'Salva sozinho. Quem abrir o app vê os mesmos gastos.',
       erro: 'O banco não respondeu — está salvo aqui e sobe sozinho.',
-      offline: 'Sem internet. Fica salvo no aparelho e sobe quando a conexão voltar.'
+      offline: 'Sem internet. Fica salvo no aparelho e sobe sozinho quando voltar.'
     }[estado] || 'Salvo no banco de dados.';
 
     var alvo = $('[data-banco-estado]');
@@ -193,11 +193,6 @@ App.banco = (function () {
   }
 
   var acoes = {
-    agora: function () {
-      App.ui.toast('Salvando…', { icon: '💾' });
-      salvarAgora(true);
-    },
-
     /** Chamar alguém para o diário é só mandar o endereço do app. */
     convidar: function () {
       var link = location.origin + location.pathname;
