@@ -54,7 +54,7 @@
     A.enableRipple();
     A.watchReveals();
     App.shell.registrarSW();
-    B.montar(recarregarTudo);
+    B.montar();
   }
 
   /** Mês escolhido no gráfico: vira filtro, e a água do cartão acompanha. */
@@ -323,7 +323,6 @@
         csv: exportCSV,
         'import': function () { $('[data-import-file]').click(); },
         'banco-convidar': B.acoes.convidar,
-        'banco-entrar': B.acoes.entrar,
         'banco-sync': B.acoes.agora
       };
       if (actions[btn.dataset.action]) actions[btn.dataset.action]();
@@ -475,18 +474,6 @@
   function agendarSync() {
     clearTimeout(syncTimer);
     syncTimer = setTimeout(function () { B.salvarAgora(); }, 1500);
-  }
-
-  /** Trocou o diário inteiro (entrou num barco): recomeça a tela do zero. */
-  function recarregarTudo() {
-    stopEditing();
-    monthSig = '';
-    filters.month = 'all';
-    App.shell.aplicarTema();
-    render();
-    updateSplitHint();
-    UI.renderRules();
-    bindModalValores();
   }
 
   /* ================= teclado ================= */

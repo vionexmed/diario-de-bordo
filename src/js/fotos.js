@@ -86,7 +86,7 @@ App.fotos = (function () {
 
   /** Manda a foto para o banco. Falhou (sem internet), fica na fila do aparelho. */
   function subir(id, blob) {
-    if (!App.banco || !App.banco.ligado()) return Promise.resolve(false);
+    if (!App.banco) return Promise.resolve(false);
     return blobParaBase64(blob).then(function (b64) {
       return App.banco.foto.salvar(id, b64, blob.type || 'image/jpeg');
     }).then(function (ok) {
@@ -97,7 +97,7 @@ App.fotos = (function () {
 
   /** Baixa do banco a foto que este aparelho não tem e guarda para a próxima. */
   function baixar(id) {
-    if (!App.banco || !App.banco.ligado()) return Promise.resolve(null);
+    if (!App.banco) return Promise.resolve(null);
     return App.banco.foto.ler(id).then(function (r) {
       if (!r || !r.imagem) return null;
       var blob = base64ParaBlob(r.imagem, r.mime);
@@ -179,7 +179,7 @@ App.fotos = (function () {
   function remover(id) {
     soltar(id);
     marcarEnviada(id, false);
-    if (App.banco && App.banco.ligado()) App.banco.foto.apagar(id);
+    if (App.banco) App.banco.foto.apagar(id);
     return transacao('readwrite')
       .then(function (loja) { return pedido(loja.delete(id)); })
       .catch(function () { return null; });
