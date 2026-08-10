@@ -309,7 +309,6 @@
       if (!btn) return;
       var actions = {
         settle: settleUp,
-        theme: App.shell.alternarTema,
         settings: function () { openModal(); },
         rename: function () { openModal(btn.dataset.who); },
         'new': focusForm,

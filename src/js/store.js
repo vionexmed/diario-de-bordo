@@ -36,7 +36,6 @@ App.store = (function () {
       version: 1,
       boat: 'Nome do Barco',
       names: { a: 'Você', b: 'Sócio' },
-      theme: 'auto',
       entries: [],
       rules: [],       // repetições mensais: ver runRules()
       apagados: [],    // lápides: sem elas, o que um apaga volta do outro celular
@@ -78,7 +77,6 @@ App.store = (function () {
       if (data.names.a) base.names.a = String(data.names.a).trim().slice(0, 18) || 'Você';
       if (data.names.b) base.names.b = String(data.names.b).trim().slice(0, 18) || 'Sócio';
     }
-    if (['auto', 'light', 'dark'].indexOf(data.theme) >= 0) base.theme = data.theme;
     base.entries = (Array.isArray(data.entries) ? data.entries : [])
       .map(sanitize).filter(Boolean);
     base.rules = (Array.isArray(data.rules) ? data.rules : [])
@@ -216,7 +214,6 @@ App.store = (function () {
     if (patch.boat != null) state.boat = String(patch.boat).trim().slice(0, 28) || 'Nome do Barco';
     if (patch.a != null) state.names.a = String(patch.a).trim().slice(0, 18) || 'Você';
     if (patch.b != null) state.names.b = String(patch.b).trim().slice(0, 18) || 'Sócio';
-    if (patch.theme != null) state.theme = patch.theme;
     state.metaEm = agora();
     emit();
   }

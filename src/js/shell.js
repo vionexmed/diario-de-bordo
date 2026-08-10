@@ -4,31 +4,17 @@ window.App = window.App || {};
 App.shell = (function () {
   'use strict';
 
-  var U = App.utils, S = App.store;
-  var mql = window.matchMedia('(prefers-color-scheme: dark)');
+  var U = App.utils;
   var eventoInstalar = null;
 
-  /* ---------- tema ---------- */
+  /* ---------- tema ----------
+     O app é noturno e ponto: é diário de barco, usado no sol forte do convés e
+     no escuro da cabine, e o tema escuro com o dourado é a identidade dele.
+     Fica fixo no <html>; aqui só garantimos depois de um import de backup. */
 
   function aplicarTema() {
-    var pref = S.get().theme;
-    var escuro = pref === 'dark' || (pref === 'auto' && mql.matches);
-    document.documentElement.dataset.theme = escuro ? 'dark' : 'light';
+    document.documentElement.dataset.theme = 'dark';
     if (App.sea && App.sea.lerCores) App.sea.lerCores();
-    U.$$('meta[name="theme-color"]').forEach(function (m) { m.remove(); });
-    var meta = document.createElement('meta');
-    meta.name = 'theme-color';
-    meta.content = escuro ? '#0c1720' : '#f3ebdd';
-    document.head.appendChild(meta);
-  }
-
-  function alternarTema() {
-    var ordem = ['auto', 'light', 'dark'];
-    var proximo = ordem[(ordem.indexOf(S.get().theme) + 1) % 3];
-    S.setMeta({ theme: proximo });
-    aplicarTema();
-    App.ui.toast('Tema: ' + ({ auto: 'automático', light: 'claro', dark: 'noturno' })[proximo],
-      { icon: proximo === 'dark' ? '🌙' : '☀️' });
   }
 
   /* ---------- instalação ---------- */
@@ -41,10 +27,6 @@ App.shell = (function () {
     });
     // iOS não dispara o evento acima: mostra o botão para explicar o caminho manual
     if (navigator.standalone === false) U.$('[data-action="install"]').hidden = false;
-
-    mql.addEventListener('change', function () {
-      if (S.get().theme === 'auto') aplicarTema();
-    });
   }
 
   function instalar() {
@@ -68,7 +50,7 @@ App.shell = (function () {
   }
 
   return {
-    aplicarTema: aplicarTema, alternarTema: alternarTema,
+    aplicarTema: aplicarTema,
     ouvirInstalacao: ouvirInstalacao, instalar: instalar, registrarSW: registrarSW
   };
 })();
