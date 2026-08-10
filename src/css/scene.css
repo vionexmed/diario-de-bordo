@@ -1,0 +1,305 @@
+/* ============ scene: mar, régua, maré dos gastos, textura ============ */
+
+/* ---------- tons de dado (validados pelo validador da skill de dataviz) ----------
+   Um único tom para magnitude: as barras e a área já contam o valor pelo tamanho,
+   então cor não repete essa informação. O ouro da marca reprova como marca de dado
+   (2,5:1 sobre o creme) e fica reservado para botões e texto. */
+:root {
+  --viz-1:        #07978f;   /* claro: L .61 · C .105 · contraste 3,4:1 sobre #fcf9f2 */
+  --viz-muted:    rgba(110,124,136,.40);
+  --viz-grid:     #ded2bb;
+  --sea-water:    #2f6f7d;
+  --sea-crest:    #9ad3d0;
+  --sea-glint:    #c39a3a;
+}
+html[data-theme="dark"] {
+  --viz-1:        #19a89f;   /* escuro: L .66 · C .105 · contraste 5,6:1 sobre #14232f */
+  --viz-muted:    rgba(150,168,182,.38);
+  --viz-grid:     #26404f;
+  --sea-water:    #17505f;
+  --sea-crest:    #4e9aa0;
+}
+
+/* ---------- cena de mar dentro do cartão do acerto ---------- */
+.sea {
+  position: absolute; left: 0; right: 0; bottom: 0; top: 30%;
+  z-index: 1; pointer-events: none; overflow: hidden;
+  border-bottom-left-radius: var(--r-lg); border-bottom-right-radius: var(--r-lg);
+}
+.sea__canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: auto; touch-action: manipulation; }
+
+/* Sem will-change e sem filter de propósito: os dois promovem o barco a uma camada
+   que o Chrome rasteriza UMA vez e depois gira — girar textura pronta é reamostragem,
+   e a borda sai mole. Sem eles o vetor é redesenhado a cada quadro e fica firme.
+   A sombra é vetor, dentro do SVG (.shade), por isso também não borra. */
+.boat {
+  position: absolute; left: 0; top: 0; width: 58px; height: 38px;
+  color: var(--gold-2); transform-origin: 50% 78%;
+}
+.boat svg { overflow: visible; }
+.boat .shade { fill: rgba(4,14,20,.34); }
+.boat .hull { fill: currentColor; stroke: rgba(60,38,4,.45); stroke-width: .8; }
+.boat .deck { fill: rgba(0,0,0,.22); }
+.boat .mast { stroke: rgba(244,236,221,.8); stroke-width: 1.6; }
+.boat .sail { fill: rgba(250,245,235,.95); }
+.boat .sail2 { fill: rgba(244,236,221,.62); }
+/* transform-box: fill-box é essencial — sem ele o SVG ancora a origem no x=0 do
+   viewBox e a flâmula "voa" para longe do mastro ao encolher. */
+.boat .flag {
+  fill: var(--gold-2); transform-box: fill-box; transform-origin: 0 50%;
+  animation: flag 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes flag { from { transform: scaleX(.55) skewY(-8deg); } to { transform: scaleX(1) skewY(8deg); } }
+
+/* ---------- régua do nível da água ---------- */
+/* mesma caixa da cena de mar, para o traço bater com a linha d'água */
+.gauge {
+  position: absolute; right: 14px; left: 62%; top: 30%; bottom: 0;
+  z-index: 4; pointer-events: none; --nivel: 30%; --media: 30%;
+}
+/* o rótulo fica um fio ACIMA da linha d'água: abaixo dela ele bate na linha dos
+   sócios quando o mês tem pouco gasto e a água desce */
+.gauge__mark {
+  position: absolute; right: 0; bottom: var(--nivel); left: 0;
+  display: flex; align-items: center; justify-content: flex-end; gap: 6px;
+  transform: translateY(calc(-50% - 8px));
+}
+.gauge__mark::before {
+  content: ""; flex: 1; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(244,236,221,.45));
+}
+.gauge__txt {
+  font-size: 10.5px; letter-spacing: .06em; color: rgba(244,236,221,.9);
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+  /* pastilha discreta, sem desfoque: o rótulo segue legível sobre a água */
+  background: rgba(6,16,24,.62); padding: 2px 7px; border-radius: 7px;
+  text-shadow: 0 1px 3px rgba(0,0,0,.5);
+}
+.gauge__avg {
+  position: absolute; right: 0; left: 0; bottom: var(--media);
+  display: flex; align-items: center; justify-content: flex-end; gap: 6px; transform: translateY(50%);
+}
+.gauge__avg::before {
+  content: ""; flex: 1; height: 0; border-top: 1px dashed rgba(244,236,221,.34);
+}
+.gauge__avg span { font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: rgba(244,236,221,.5); }
+
+/* o texto do cartão fica acima da água, com véu para continuar legível */
+.hero__core { position: relative; z-index: 3; }
+.hero__head, .hero__legend { position: relative; z-index: 5; }
+/* O texto do acerto ancora no topo do cartão em vez de centralizar: assim sobra
+   uma faixa de mar livre no meio, onde o barco navega à vista. */
+.card--hero { min-height: 460px; }
+.hero__core { justify-content: flex-start; padding: 18px 0 8px; }
+
+/* Véu só em gradiente, SEM desfoque: o barco e a água ficam nítidos por trás do
+   texto. A legibilidade vem do gradiente + sombra nas letras. */
+.hero__core { border-radius: 22px; }
+.hero__core::before {
+  content: ""; position: absolute; inset: -14px -22px; border-radius: 26px;
+  background: radial-gradient(72% 78% at 50% 32%, rgba(9,20,29,.60), rgba(9,20,29,.22) 62%, transparent 84%);
+  z-index: -1; pointer-events: none;
+}
+.hero__hint { max-width: 34ch; }
+.hero__label { text-shadow: 0 1px 6px rgba(4,12,18,.7); }
+.hero__amount { text-shadow: 0 2px 20px rgba(4,12,18,.8), 0 1px 3px rgba(4,12,18,.65); }
+.hero__hint { text-shadow: 0 1px 5px rgba(4,12,18,.9), 0 0 12px rgba(4,12,18,.7); }
+.legend__name, .legend__val { text-shadow: 0 1px 4px rgba(4,12,18,.75); }
+
+@media (max-width: 620px) {
+  /* mais altura e faixa de água mais baixa: o texto do acerto não disputa espaço
+     com a linha d'água na tela estreita */
+  .card--hero { padding: 20px 18px 18px; min-height: 440px; }
+  .sea { top: 36%; }
+  .gauge { top: 36%; }
+  .hero__core::before { inset: -8px -14px; }
+  .hero__head { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .hero__total { text-align: left; }
+  .hero__total strong { display: inline; margin-left: 6px; }
+  .gauge { left: 14px; }
+  /* Na tela estreita o rótulo não cabe sem atropelar o botão. A linha d'água e a
+     marca da média continuam contando a leitura, e o valor exato do mês está logo
+     abaixo, em "Este mês". */
+  .gauge__txt { display: none; }
+  .gauge__mark::before { background: linear-gradient(90deg, transparent, rgba(244,236,221,.62)); }
+  .tide-head { flex-direction: column; gap: 0; }
+  .stat { flex-direction: row; justify-content: space-between; align-items: baseline; gap: 10px; }
+}
+
+/* ---------- maré dos gastos ---------- */
+.tide-card { padding: 14px 16px 8px; }
+.tide-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 2px; }
+.tide-head h3 { font-size: 15px; font-family: var(--serif); }
+.tide-head p { margin: 0; font-size: 11.5px; color: var(--muted); }
+.tide-clear {
+  font-size: 11.5px; color: var(--viz-1); font-weight: 600; padding: 3px 8px;
+  border-radius: var(--r-pill); background: color-mix(in srgb, var(--viz-1) 12%, transparent);
+}
+.tide-clear:hover { background: color-mix(in srgb, var(--viz-1) 22%, transparent); }
+
+.tide { position: relative; }
+.tide__svg { display: block; width: 100%; height: auto; overflow: visible; outline: none; }
+.tide__svg:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 8px; }
+.tide.is-drawn .tide__svg { animation: tideDraw .9s var(--ease) both; }
+@keyframes tideDraw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+.tide__line { stroke: var(--viz-1); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; transition: stroke .3s var(--ease); }
+.tide__line.is-muted { stroke: var(--viz-muted); }
+.tide__base { stroke: var(--viz-grid); stroke-width: 1; }
+.tide__avg { stroke: var(--viz-grid); stroke-width: 1; stroke-dasharray: 3 4; }
+.tide__band { fill: color-mix(in srgb, var(--viz-1) 10%, transparent); }
+.tide__cross { stroke: var(--viz-muted); stroke-width: 1; }
+.tide__dot { fill: var(--viz-1); stroke: var(--card-bg); stroke-width: 2; }
+.tide__dot.is-on, .tide__dot.is-hover { fill: var(--viz-1); r: 5.5; }
+.tide__hit { cursor: pointer; }
+
+.tide__x, .tide__val, .tide__avgLabel {
+  font-family: var(--sans); fill: var(--muted); font-size: 10.5px; letter-spacing: .02em;
+  font-variant-numeric: tabular-nums;
+}
+.tide__x.is-on { fill: var(--ink); font-weight: 700; }
+.tide__val { fill: var(--ink-soft); font-size: 11px; font-weight: 600; }
+.tide__val.is-on { fill: var(--ink); }
+.tide__avgLabel { font-size: 9px; letter-spacing: .12em; text-transform: uppercase; }
+
+.tide__tip {
+  position: absolute; z-index: 5; pointer-events: none;
+  background: var(--navy); color: #f4ecdd; padding: 7px 10px; border-radius: 9px;
+  font-size: 12px; line-height: 1.35; box-shadow: var(--shadow-2); white-space: nowrap;
+}
+html[data-theme="dark"] .tide__tip { background: #0a1620; border: 1px solid var(--card-line); }
+.tide__tip b { display: block; font-weight: 600; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: rgba(244,236,221,.6); }
+
+/* ---------- barra de filtros (acima de tudo que ela filtra) ---------- */
+.filterbar {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 10px 12px; margin: 26px 0 8px;
+  background: var(--card-bg); border: 1px solid var(--card-line); border-radius: var(--r-md);
+}
+.filterbar__label {
+  font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted);
+  margin-right: 2px;
+}
+.filterbar .search input:focus { width: 170px; }
+.filterbar__spacer { flex: 1; }
+@media (max-width: 560px) {
+  .filterbar__label { width: 100%; }
+  .filterbar .search, .filterbar .search input { width: 100%; }
+  .filterbar .select { flex: 1; }
+}
+
+/* ---------- arrastar para excluir ---------- */
+.entry { position: relative; touch-action: pan-y; }
+.entry.is-swiping { transition: none; z-index: 2; }
+.entry::after {
+  content: "Excluir"; position: absolute; right: 0; top: 0; bottom: 0; width: 104px;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  background: var(--danger); color: #fff; font-size: 13px; font-weight: 700;
+  border-radius: var(--r-md); opacity: 0; transform: translateX(100%);
+  transition: opacity .2s var(--ease); z-index: -1;
+}
+.entry.is-swiping::after { opacity: .55; }
+.entry.is-armed::after { opacity: 1; }
+.entry.is-armed { box-shadow: 0 0 0 1px var(--danger), var(--shadow-1); }
+
+/* ---------- textura de carta náutica ----------
+   ::before  curvas de profundidade + sondagens + marcas de onda
+   ::after   retícula da carta, com linhas mestras mais fortes a cada 130px
+   No tema escuro as mesmas artes viram claras com invert(), sem duplicar SVG.
+   A rosa de linhas de rumo que ficava aqui foi removida: ela competia com a
+   bússola do cabeçalho, virando duas rosas sobrepostas. */
+
+.sea-bg::before {
+  content: ""; position: absolute; inset: 0; opacity: .62;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='180'%3E%3Cg fill='none' stroke='%2316293a' stroke-opacity='.17' stroke-width='1'%3E%3Cpath d='M0 30C27 6 83 6 110 30 137 54 193 54 220 30'/%3E%3Cpath d='M0 78C33 54 77 54 110 78 143 102 187 102 220 78'/%3E%3Cpath d='M0 128C24 108 86 108 110 128 134 148 196 148 220 128'/%3E%3Cpath d='M58 14c4-5 9 5 13 0M164 92c4-5 9 5 13 0M22 66c4-5 9 5 13 0'/%3E%3C/g%3E%3Cg fill='%2316293a' fill-opacity='.15'%3E%3Ccircle cx='46' cy='54' r='1.1'/%3E%3Ccircle cx='132' cy='103' r='1.1'/%3E%3Ccircle cx='188' cy='44' r='1.1'/%3E%3Ccircle cx='84' cy='152' r='1.1'/%3E%3Ccircle cx='16' cy='104' r='1.1'/%3E%3Ccircle cx='158' cy='152' r='1.1'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+html[data-theme="dark"] .sea-bg::before { filter: invert(1); opacity: .5; }
+
+.grain {
+  position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .5;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.32'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+}
+html[data-theme="dark"] .grain { opacity: .22; mix-blend-mode: screen; }
+
+.vignette {
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  box-shadow: inset 0 0 160px 30px rgba(58,44,20,.10);
+}
+html[data-theme="dark"] .vignette { box-shadow: inset 0 0 190px 40px rgba(0,0,0,.55); }
+
+/* ---------- rosa dos ventos ----------
+   Marca d'água grande sangrando na quina do cabeçalho, como estava: o corte é
+   proposital. Gira inteira e devagar — por isso não leva as letras N/L/S/O, que
+   só fazem sentido em bússola parada. O desenho em si é completo: dois aros, as
+   16 marcas de rumo e a estrela de 8 pontas. */
+.compass {
+  position: absolute; left: 50%; bottom: -104px; width: 250px; height: 250px;
+  transform: translateX(-50%);
+  z-index: -1; pointer-events: none; color: var(--ink); opacity: .09;
+  /* gira pela propriedade `rotate`, não por `transform`: assim não briga com o
+     translateX que centraliza. A metade de baixo é cortada pelo overflow do
+     cabeçalho, e o que sobra fica como um brasão em cima do cartão. */
+  animation: turnSlow 90s linear infinite;
+}
+html[data-theme="dark"] .compass { opacity: .12; }
+.compass svg { overflow: visible; }
+@keyframes turnSlow { to { rotate: 360deg; } }
+
+.compass .cp-ring, .compass .cp-tick, .compass .cp-major, .compass .cp-minor {
+  fill: none; stroke: currentColor; stroke-width: 1.4;
+}
+.compass .cp-minor { fill: color-mix(in srgb, currentColor 14%, transparent); }
+.compass .cp-hub { fill: currentColor; stroke: none; }
+
+/* cartão do acerto: gradiente limpo, sem quadriculado */
+.card--hero {
+  background-image: linear-gradient(155deg, rgb(30,53,71) 0%, var(--navy) 45%, var(--navy-2) 100%);
+  background-repeat: no-repeat;
+}
+
+/* âncora d'água atrás do rodapé */
+.foot { position: relative; }
+.foot::before {
+  content: ""; position: absolute; left: 50%; top: -26px; width: 132px; height: 132px;
+  transform: translateX(-50%); opacity: .06; z-index: -1; pointer-events: none;
+  background: center / contain no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512' fill='none' stroke='%2316293a' stroke-width='26' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='256' cy='112' r='32'/%3E%3Cpath d='M256 144v240'/%3E%3Cpath d='M172 198h168'/%3E%3Cpath d='M256 384c-68 0-122-50-128-114'/%3E%3Cpath d='M256 384c68 0 122-50 128-114'/%3E%3Cpath d='M104 252h48'/%3E%3Cpath d='M360 252h48'/%3E%3C/svg%3E");
+}
+html[data-theme="dark"] .foot::before { filter: invert(1); opacity: .09; }
+.topbar { position: relative; overflow: hidden; }
+
+/* ---------- polimento ---------- */
+.btn--gold::after {
+  content: ""; position: absolute; top: 0; bottom: 0; width: 45%;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.42), transparent);
+  transform: translateX(-160%); pointer-events: none;
+}
+.btn--gold:hover::after { animation: shine .85s var(--ease); }
+@keyframes shine { to { transform: translateX(260%); } }
+
+.cat { border-bottom: 1px solid var(--line); }
+.cat__fill { background: var(--viz-1) !important; }
+.cat.is-grown .cat__name span:first-child { animation: pop .5s var(--spring); }
+@keyframes pop { 0%, 100% { transform: scale(1); } 45% { transform: scale(1.35) rotate(-8deg); } }
+
+.fab.is-hinting { animation: hint 2.6s ease-in-out infinite; }
+@keyframes hint {
+  0%, 72%, 100% { box-shadow: 0 10px 26px -8px rgba(22,41,58,.6), 0 0 0 0 rgba(195,154,58,.5); }
+  86% { box-shadow: 0 10px 26px -8px rgba(22,41,58,.6), 0 0 0 14px rgba(195,154,58,0); }
+}
+
+.hero__amount.is-bumped { animation: bump .45s var(--spring); }
+@keyframes bump { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.045); } }
+
+.card--hero::before {
+  content: ""; position: absolute; left: 8%; right: 8%; top: 0; height: 1px; z-index: 4;
+  background: linear-gradient(90deg, transparent, rgba(220,180,85,.55), transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boat .flag, .compass, .fab.is-hinting, .tide.is-drawn .tide__svg { animation: none; }
+}

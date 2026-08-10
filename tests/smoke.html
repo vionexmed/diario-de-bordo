@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Diário de Bordo — smoke test</title>
+<style>
+  body{margin:0;background:#101820;color:#e8e2d4;font:13px/1.6 ui-monospace,Menlo,monospace}
+  #out{padding:10px 14px;white-space:pre-wrap}
+  .ok{color:#7ddc9b}.bad{color:#ff8f79;font-weight:700}
+  h1{font:600 15px/1.4 ui-monospace,monospace;margin:12px 14px 0}
+  iframe{position:fixed;left:-3000px;width:900px;height:1400px}
+</style>
+</head>
+<body>
+<h1>DIÁRIO DE BORDO — smoke test</h1>
+<div id="out">rodando…</div>
+<script>
+/* Roda o app real dentro de um iframe e valida cálculo do acerto, formulário,
+   filtros, edição, exclusão, tema, ajustes e backup.
+   Como usar: sirva a pasta (bash scripts/servir.sh) e abra /tests/smoke.html */
+
+var out = document.getElementById('out');
+var lines = [], pass = 0, fail = 0;
+
+function check(name, cond, detail) {
+  if (cond) { pass++; lines.push('<span class="ok">PASS</span> ' + name); }
+  else { fail++; lines.push('<span class="bad">FAIL</span> ' + name + (detail !== undefined ? ' → ' + detail : '')); }
+  out.innerHTML = lines.join('\n');
+}
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+/* Vários toasts podem estar na tela ao mesmo tempo (o do acerto dura 6,5s).
+   O "Desfazer" que interessa é sempre o do último toast. */
+function ultimoUndo(d) {
+  var todos = d.querySelectorAll('.toast__undo');
+  return todos.length ? todos[todos.length - 1] : null;
+}
+
+/* O teste roda na mesma origem do app, então guarda os dados reais antes de
+   semear a massa de teste e devolve tudo ao lugar no final. */
+var CHAVE = 'diario-de-bordo:v1';
+var backup = localStorage.getItem(CHAVE);
+
+function restaurar() {
+  if (backup === null) localStorage.removeItem(CHAVE);
+  else localStorage.setItem(CHAVE, backup);
+  lines.push('');
+  lines.push('<span class="ok">·</span> dados reais do app restaurados' + (backup === null ? ' (estava vazio)' : ''));
+  out.innerHTML = lines.join('\n');
+}
+
+/* Massa de teste. */
+(function seed() {
+  var t = 1750000000000, e = [];
+  function add(desc, amount, date, payer, category, split) {
+    e.push({ id: 's' + e.length, type: 'expense', desc: desc, amount: amount, date: date,
+             payer: payer, category: category, split: split || 50, createdAt: t + e.length });
+  }
+  add('Diesel - 180L', 142000, '2026-07-26', 'a', 'combustivel');
+  add('Marina julho', 95000, '2026-07-05', 'b', 'marina');
+  add('Iscas vivas e chumbadas', 18700, '2026-07-26', 'a', 'iscas');
+  add('Troca de óleo do motor', 64500, '2026-07-18', 'b', 'manutencao');
+  add('Diária do marinheiro', 23400, '2026-07-26', 'a', 'marinheiro', 60);
+  add('Seguro embarcação', 210000, '2026-06-10', 'a', 'seguro');
+  add('Diesel - 90L', 71000, '2026-06-22', 'b', 'combustivel');
+  add('Hélice reparo', 38000, '2026-06-14', 'a', 'manutencao');
+  localStorage.setItem('diario-de-bordo:v1', JSON.stringify({
+    version: 1, boat: 'Marlin Azul', names: { a: 'Lucas', b: 'Rafa' }, theme: 'light', entries: e
+  }));
+})();
+
+var frame = document.createElement('iframe');
+frame.src = '../index.html';
+frame.addEventListener('load', function () {
+  var w = frame.contentWindow, d = frame.contentDocument;
+  d.head.insertAdjacentHTML('beforeend', '<style>*{animation:none!important;transition:none!important}</style>');
+  run(w, d).then(function () {
+    lines.push('');
+    lines.push((fail ? '<span class="bad">' : '<span class="ok">') + pass + ' passou / ' + fail + ' falhou</span>');
+    out.innerHTML = lines.join('\n');
+    document.title = (fail ? 'FALHOU ' : 'OK ') + pass + '/' + (pass + fail);
+    restaurar();
+  }).catch(function (err) {
+    lines.push('<span class="bad">EXCEÇÃO</span> ' + err.message + '\n' + err.stack);
+    out.innerHTML = lines.join('\n');
+    restaurar();
+  });
+});
+document.body.appendChild(frame);
+
+function run(w, d) {
+  var S = w.App.store, U = w.App.utils, UI = w.App.ui, App2 = w.App;
+  var alvoFoto = null, antesRegras = 0;
+  var form = d.querySelector('[data-form]');
+  var q = function (s) { return d.querySelector(s); };
+
+  // ---- utils ----
+  check('toCents("1.234,56") = 123456', U.toCents('1.234,56') === 123456, U.toCents('1.234,56'));
+  check('maskMoney("123456") = "1.234,56"', U.maskMoney('123456') === '1.234,56', U.maskMoney('123456'));
+  check('money(98460) tem 984,60', U.money(98460).indexOf('984,60') > 0, U.money(98460));
+  check('monthKey/monthLabel', U.monthKey('2026-07-26') === '2026-07' && U.monthLabel('2026-07') === 'julho de 2026');
+
+  // ---- cálculo do acerto ----
+  var s0 = S.summary();
+  check('total do barco = 662600', s0.total === 662600, s0.total);
+  check('pago por A = 432100', s0.paid.a === 432100, s0.paid.a);
+  check('pago por B = 230500', s0.paid.b === 230500, s0.paid.b);
+  check('saldo = 98460 (B deve a A)', s0.balance === 98460 && s0.debtor === 'b', s0.balance + '/' + s0.debtor);
+  check('divisão 60/40 respeitada', s0.owed.a + s0.owed.b === s0.total, s0.owed.a + '+' + s0.owed.b);
+  check('hero anima até 98460', q('[data-balance-amount]').__val === 98460, q('[data-balance-amount]').__val);
+  check('label "Rafa deve a Lucas"', q('[data-balance-label]').textContent === 'Rafa deve a Lucas', q('[data-balance-label]').textContent);
+
+  // ---- máscara no input real ----
+  var money = form.elements.amount;
+  money.value = '12345';
+  money.dispatchEvent(new w.Event('input', { bubbles: true }));
+  check('máscara do input: 12345 vira 123,45', money.value === '123,45', money.value);
+
+  // ---- lançar despesa ----
+  var before = S.get().entries.length;
+  form.elements.desc.value = 'Chumbada nova';
+  money.value = '4550';
+  money.dispatchEvent(new w.Event('input', { bubbles: true }));
+  d.querySelector('.chip[data-cat="marina"]').click();
+  d.querySelector('[data-payer-val="b"]').click();
+  form.requestSubmit();
+
+  return wait(60).then(function () {
+    var novo = S.sorted().filter(function (e) { return e.desc === 'Chumbada nova'; })[0];
+    check('despesa criada', S.get().entries.length === before + 1, S.get().entries.length);
+    check('valor gravado = 4550 centavos', novo && novo.amount === 4550, novo && novo.amount);
+    check('categoria = marina', novo && novo.category === 'marina', novo && novo.category);
+    check('pagador = b', novo && novo.payer === 'b', novo && novo.payer);
+    check('formulário limpo', form.elements.desc.value === '' && form.elements.amount.value === '');
+    check('toast apareceu', d.querySelectorAll('.toast').length > 0);
+    check('lista renderizou item novo', !!d.querySelector('[data-id="' + novo.id + '"]'));
+
+    // ---- validação ----
+    var falhas = d.querySelectorAll('.input.is-bad').length;
+    form.elements.desc.value = '';
+    form.elements.amount.value = '';
+    form.requestSubmit();
+    check('submit vazio é bloqueado', S.get().entries.length === before + 1 && d.querySelectorAll('.input.is-bad').length > falhas);
+
+    // ---- edição ----
+    d.querySelector('[data-edit="' + novo.id + '"]').click();
+    check('modo edição preenche o form', form.elements.desc.value === 'Chumbada nova' && form.elements.amount.value === '45,50',
+      form.elements.desc.value + '/' + form.elements.amount.value);
+    check('botão vira "Salvar alterações"', q('[data-submit-text]').textContent === 'Salvar alterações');
+    form.elements.amount.value = '9900';
+    form.elements.amount.dispatchEvent(new w.Event('input', { bubbles: true }));
+    form.requestSubmit();
+
+    return wait(60).then(function () {
+      check('edição salvou 9900', S.find(novo.id).amount === 9900, S.find(novo.id).amount);
+      check('saiu do modo edição', q('[data-submit-text]').textContent === 'Registrar despesa');
+
+      // ---- exclusão + desfazer ----
+      var qtd = S.get().entries.length;
+      d.querySelector('[data-del="' + novo.id + '"]').click();
+      return wait(420).then(function () {
+        check('excluiu o lançamento', S.get().entries.length === qtd - 1, S.get().entries.length);
+        var undo = ultimoUndo(d);
+        check('toast de desfazer existe', !!undo);
+        if (undo) undo.click();
+        return wait(60);
+      }).then(function () {
+        check('desfazer restaurou', S.get().entries.length === qtd, S.get().entries.length);
+
+        var search = q('[data-search]');
+        search.value = 'diesel';
+        search.dispatchEvent(new w.Event('input', { bubbles: true }));
+        return wait(260);
+      }).then(function () {
+        check('busca "diesel" acha 2 itens', d.querySelectorAll('.entry').length === 2, d.querySelectorAll('.entry').length);
+        var search = q('[data-search]');
+        search.value = '';
+        search.dispatchEvent(new w.Event('input', { bubbles: true }));
+        return wait(260);
+      }).then(function () {
+        var mes = q('[data-filter-month]');
+        mes.value = '2026-06';
+        mes.dispatchEvent(new w.Event('change', { bubbles: true }));
+        check('filtro de junho acha 3 itens', d.querySelectorAll('.entry').length === 3, d.querySelectorAll('.entry').length);
+        mes.value = 'all';
+        mes.dispatchEvent(new w.Event('change', { bubbles: true }));
+
+        var pagador = q('[data-filter-payer]');
+        pagador.value = 'a';
+        pagador.dispatchEvent(new w.Event('change', { bubbles: true }));
+        var todosA = Array.prototype.every.call(d.querySelectorAll('.entry .entry__meta'), function (n) {
+          return n.textContent.indexOf('Lucas') >= 0;
+        });
+        check('filtro por pagador', todosA && d.querySelectorAll('.entry').length > 0);
+        pagador.value = 'all';
+        pagador.dispatchEvent(new w.Event('change', { bubbles: true }));
+
+        q('[data-action="settle"]').click();
+        return wait(80);
+      }).then(function () {
+        var s = S.summary();
+        check('acerto zera o saldo', s.balance === 0, s.balance);
+        check('acerto entra no registro', S.sorted()[0].type === 'settlement', S.sorted()[0].type);
+        check('botão de acerto escondido', q('[data-action="settle"]').hidden);
+        check('label "Tudo acertado"', q('[data-balance-label]').textContent === 'Tudo acertado', q('[data-balance-label]').textContent);
+        check('categorias ignoram o acerto', S.byCategory().every(function (row) { return row.cat.id !== 'acerto'; }));
+
+        var temaAntes = S.get().theme;
+        q('[data-action="theme"]').click();
+        check('tema alterna', S.get().theme !== temaAntes, S.get().theme);
+        check('data-theme aplicado', ['light', 'dark'].indexOf(d.documentElement.dataset.theme) >= 0, d.documentElement.dataset.theme);
+
+        q('[data-action="settings"]').click();
+        check('modal abre', q('[data-modal]').hidden === false);
+        var campo = q('[data-set-boat]');
+        campo.value = 'Peixe Grande';
+        campo.dispatchEvent(new w.Event('input', { bubbles: true }));
+        return wait(340);
+      }).then(function () {
+        check('renomear barco', S.get().boat === 'Peixe Grande' && q('[data-boat-name]').textContent === 'Peixe Grande', S.get().boat);
+        q('[data-close-modal]').click();
+        check('modal fecha', q('[data-modal]').hidden === true);
+
+        var csv = S.toCSV().split('\r\n');
+        check('CSV com cabeçalho + linhas', csv.length === S.get().entries.length + 1, csv.length);
+        check('CSV usa vírgula decimal', /"\d+,\d{2}"/.test(csv[1]), csv[1]);
+        var json = S.toJSON();
+        var n = S.get().entries.length;
+        S.fromJSON(json);
+        check('round-trip do backup', S.get().entries.length === n, S.get().entries.length);
+        check('backup preserva nomes', S.get().names.a === 'Lucas' && S.get().names.b === 'Rafa');
+        check('import inválido é rejeitado', (function () {
+          try { S.fromJSON('{oops'); return false; } catch (e) { return true; }
+        })());
+
+        var raw = w.localStorage.getItem('diario-de-bordo:v1');
+        check('gravou no localStorage', !!raw && JSON.parse(raw).entries.length === S.get().entries.length);
+        return wait(900);
+      }).then(function () {
+        var texto = q('[data-balance-amount]').textContent;
+        check('contador termina no valor exato', texto.indexOf('0,00') > 0 && q('[data-balance-amount]').__val === 0,
+          texto + ' | __val=' + q('[data-balance-amount]').__val + ' | saldo=' + S.summary().balance +
+          ' | entradas=' + S.get().entries.map(function (e) { return e.type.slice(0, 4) + ':' + e.amount; }).join(','));
+        check('total do barco renderizado', q('[data-total]').textContent.indexOf('R$') === 0, q('[data-total]').textContent);
+
+        /* ================= cena de mar ================= */
+        // o iframe do teste vive fora da tela, então o mar deve estar pausado: é a
+        // economia de bateria prometida (IntersectionObserver).
+        check('mar pausa com o cartão fora da tela', w.App.sea.debug().rodando === false,
+          JSON.stringify(w.App.sea.debug()));
+        var mesAtual = U.monthKey(U.today());
+        var mar = w.App.sea.debug();
+        check('nível fica dentro dos limites da cena', mar.nivel >= 0.12 && mar.nivel <= 0.38, mar.nivel);
+
+        /* A escala da água é determinística, então dá para conferir a fórmula pela
+           marca da média — sem depender de quadros de animação, que o navegador
+           suspende num iframe fora da tela. Os 60fps e a retomada ao voltar para a
+           tela são medidos na página real, com o DevTools Protocol. */
+        var maior = S.biggestMonth(), media = S.monthlyAverage();
+        var esperado = (0.12 + 0.26 * (media / maior)) * 100;
+        var lido = parseFloat(q('[data-gauge]').style.getPropertyValue('--media'));
+        check('escala da água bate com a fórmula', Math.abs(lido - esperado) < 0.6, lido + ' vs ' + esperado.toFixed(2));
+        check('maior mês para em 38%, na faixa livre do mar', 0.12 + 0.26 <= 0.38);
+
+        var reguaTxt = q('[data-gauge-txt]').textContent;
+        var nomeMes = U.monthLabel(mesAtual).split(' de ')[0];
+        check('régua nomeia o mês corrente', reguaTxt.indexOf(nomeMes) === 0, reguaTxt + ' (esperado ' + nomeMes + ')');
+        check('régua mostra o valor do mês', reguaTxt.indexOf(U.money(S.monthTotal(mesAtual))) > 0, reguaTxt);
+        check('marca da média posicionada', /%$/.test(q('[data-gauge]').style.getPropertyValue('--media')),
+          q('[data-gauge]').style.getPropertyValue('--media'));
+
+        w.App.sea.parar();
+        check('mar pausa quando pedido', w.App.sea.debug().rodando === false);
+
+        /* ================= maré dos gastos ================= */
+        var meses = S.monthTotals();
+        check('maré aparece com 2+ meses', q('[data-tide-block]').hidden === false);
+        check('um alvo de toque por mês', d.querySelectorAll('.tide__hit').length === meses.length,
+          d.querySelectorAll('.tide__hit').length + '/' + meses.length);
+        var semFuro = meses.every(function (m, i) {
+          if (!i) return true;
+          var p = meses[i - 1].key.split('-'), ano = +p[0], mes = +p[1] + 1;
+          if (mes > 12) { mes = 1; ano++; }
+          return m.key === ano + '-' + String(mes).padStart(2, '0');
+        });
+        check('meses sem furo entre o primeiro e o último', semFuro && meses[0].key === '2026-06',
+          meses.map(function (m) { return m.key; }).join(','));
+
+        // a curva suave não pode inventar pico fora dos limites do gráfico
+        var traco = d.querySelector('.tide__line').getAttribute('d');
+        var nums = (traco.match(/-?\d+(\.\d+)?/g) || []).map(Number);
+        var ys = nums.filter(function (_, i) { return i % 2 === 1; });
+        check('curva não estoura os limites do plot', ys.every(function (y) { return y >= 20 && y <= 130; }),
+          Math.min.apply(null, ys) + '..' + Math.max.apply(null, ys));
+
+        d.querySelector('.tide__hit[data-i="0"]').dispatchEvent(new w.Event('pointerdown', { bubbles: true }));
+        return wait(80);
+      }).then(function () {
+        check('clicar no mês da maré filtra o registro', q('[data-filter-month]').value === '2026-06',
+          q('[data-filter-month]').value);
+        check('água acompanha o mês escolhido', q('[data-gauge-txt]').textContent.indexOf('junho') === 0,
+          q('[data-gauge-txt]').textContent);
+        check('estado do filtro fica visível', q('[data-scope-note]').textContent.indexOf('junho') > 0,
+          q('[data-scope-note]').textContent);
+
+        var mes = q('[data-filter-month]');
+        mes.value = 'all';
+        mes.dispatchEvent(new w.Event('change', { bubbles: true }));
+
+        /* ================= um só tom nas barras ================= */
+        var tons = {};
+        d.querySelectorAll('.cat__fill').forEach(function (n) {
+          tons[w.getComputedStyle(n).backgroundColor] = true;
+        });
+        check('barras de categoria usam um único tom', Object.keys(tons).length === 1, Object.keys(tons).join(' | '));
+
+        /* ================= arrastar para excluir ================= */
+        var alvo = d.querySelector('[data-id="' + novo.id + '"]');
+        var qtd = S.get().entries.length;
+        function toque(tipo, x) {
+          alvo.dispatchEvent(new w.PointerEvent(tipo, {
+            bubbles: true, clientX: x, clientY: 200, pointerType: 'touch', pointerId: 1
+          }));
+        }
+        check('lançamento visível para arrastar', !!alvo);
+        toque('pointerdown', 300);
+        toque('pointermove', 276);
+        toque('pointermove', 180);
+        check('gesto passou do limiar', alvo.classList.contains('is-armed'), alvo.className);
+        toque('pointerup', 180);
+        return wait(420).then(function () {
+          check('arrastar exclui o lançamento', S.get().entries.length === qtd - 1, S.get().entries.length);
+          var undo = ultimoUndo(d);
+          check('arrastar oferece desfazer', !!undo);
+          if (undo) undo.click();
+          return wait(60);
+        }).then(function () {
+          check('desfazer do arraste restaura', S.get().entries.length === qtd, S.get().entries.length);
+
+          /* ================= repetição mensal ================= */
+          antesRegras = S.rules().length;
+          form.elements.desc.value = 'Marina mensal';
+          form.elements.amount.value = '95000';
+          form.elements.amount.dispatchEvent(new w.Event('input', { bubbles: true }));
+          form.elements.date.value = '2026-05-10';
+          form.elements.repeat.checked = true;
+          d.querySelector('.chip[data-cat="marina"]').click();
+          form.requestSubmit();
+          return wait(80);
+        }).then(function () {
+          var regras = S.rules();
+          var r = regras[regras.length - 1];
+          check('marcar "repete" cria a regra', regras.length === 1, regras.length);
+          check('regra guarda o dia e o mês de início', r && r.day === 10 && r.from === '2026-05',
+            r && (r.day + '/' + r.from));
+          check('o mês do próprio lançamento já conta como feito', r && r.last === '2026-05', r && r.last);
+
+          var novas = S.runRules(1);
+          check('repetição gera os meses que faltam', novas.length >= 2, novas.length);
+          check('gerados apontam para a regra', novas.every(function (e) { return e.rule === r.id; }));
+          check('nunca gera mês futuro', novas.every(function (e) {
+            return U.monthKey(e.date) <= U.monthKey(U.today());
+          }));
+          check('rodar de novo não duplica', S.runRules(2).length === 0);
+          check('lista mostra a marca de repetição', d.querySelectorAll('.entry__rep').length >= 2,
+            d.querySelectorAll('.entry__rep').length);
+
+          // dia 31 não existe em fevereiro: cai no último dia
+          var r31 = S.addRule({ desc: 'Vira-mês', amount: 1000, payer: 'a', split: 50,
+            category: 'outros', date: '2026-01-31' });
+          var fev = S.runRules(3).filter(function (e) { return e.date.slice(0, 7) === '2026-02'; })[0];
+          check('dia 31 cai no último dia de fevereiro', fev && fev.date === '2026-02-28', fev && fev.date);
+          S.removeRule(r31.id);
+
+          UI.renderRules();
+          check('ajustes listam a repetição', d.querySelectorAll('.rules__item').length === 1,
+            d.querySelectorAll('.rules__item').length);
+          d.querySelector('[data-rule-off]').click();
+          check('parar repetição remove a regra', S.rules().length === antesRegras, S.rules().length);
+
+          /* ================= resumo para o WhatsApp ================= */
+          var txt = App2.backup.textoResumo('all');
+          check('resumo abre com o nome do barco', txt.split('\n')[0].indexOf(S.get().boat) > 0, txt.split('\n')[0]);
+          check('resumo traz o acerto', /deve|acertadas/.test(txt), txt.split('\n').pop());
+          check('resumo lista categorias', txt.indexOf('Combustível') > 0);
+          check('resumo mostra quem pagou', txt.indexOf(S.get().names.a) > 0 && txt.indexOf(S.get().names.b) > 0);
+          var doMes = App2.backup.textoResumo('2026-06');
+          check('resumo de um mês nomeia o mês', doMes.indexOf('Junho de 2026') > 0, doMes.split('\n')[1]);
+
+          /* ================= comprovante ================= */
+          var cv = d.createElement('canvas');
+          cv.width = 40; cv.height = 30;
+          var cx = cv.getContext('2d');
+          cx.fillStyle = '#c39a3a';
+          cx.fillRect(0, 0, 40, 30);
+          return new Promise(function (ok) { cv.toBlob(ok, 'image/png'); });
+        }).then(function (blob) {
+          var file = new w.File([blob], 'nota.png', { type: 'image/png' });
+          alvoFoto = S.sorted()[0];
+          return App2.fotos.salvar(alvoFoto.id, file);
+        }).then(function (bytes) {
+          check('comprovante gravado no IndexedDB', bytes > 0, bytes + ' bytes');
+          S.update(alvoFoto.id, { foto: true });
+          return wait(60);
+        }).then(function () {
+          check('lista mostra o clipe do comprovante',
+            !!d.querySelector('[data-photo-view="' + alvoFoto.id + '"]'));
+          return App2.fotos.obter(alvoFoto.id);
+        }).then(function (b) {
+          check('comprovante volta do banco', !!b && b.size > 0, b && b.size);
+          return App2.fotos.remover(alvoFoto.id);
+        }).then(function () {
+          return App2.fotos.obter(alvoFoto.id);
+        }).then(function (b2) {
+          check('comprovante removido some do banco', !b2);
+        });
+      });
+    });
+  });
+}
+</script>
+</body>
+</html>

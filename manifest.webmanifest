@@ -1,0 +1,29 @@
+{
+  "name": "Diário de Bordo — Despesas do Barco",
+  "short_name": "Diário de Bordo",
+  "description": "Controle de despesas de pesca entre sócios, com acerto automático. Funciona offline.",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "background_color": "#f3ebdd",
+  "theme_color": "#16293a",
+  "categories": ["finance", "productivity", "utilities"],
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "assets/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Lançar despesa",
+      "short_name": "Lançar",
+      "url": "./#lancar",
+      "description": "Registrar uma nova despesa do barco"
+    }
+  ]
+}

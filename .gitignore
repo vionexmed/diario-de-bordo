@@ -1,0 +1,10 @@
+# Ferramentas locais — o settings.local.json guarda comandos já rodados,
+# e comando com token dentro vira segredo publicado. Fica de fora.
+.claude/
+.claude-flow/
+
+# macOS
+.DS_Store
+
+# Node (o app não usa, mas ferramenta de teste cria)
+node_modules/

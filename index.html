@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Diário de Bordo — Despesas do Barco</title>
+<meta name="description" content="Controle de despesas de pesca entre sócios. Funciona offline.">
+<meta name="theme-color" content="#f3ebdd" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1f2d" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Diário de Bordo">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preload" href="assets/fonts/playfair-display-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="src/css/base.css">
+<link rel="stylesheet" href="src/css/components.css">
+<link rel="stylesheet" href="src/css/scene.css">
+</head>
+<body>
+<a class="skip-link" href="#lancar">Ir para o lançamento de despesa</a>
+
+<div class="sea-bg" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="topbar">
+  <!-- rosa dos ventos: marca d'água grande, sangrando na quina do cabeçalho -->
+  <span class="compass" aria-hidden="true">
+    <svg viewBox="0 0 240 240">
+      <g class="cp-ring">
+        <circle cx="120" cy="120" r="98"/>
+        <circle cx="120" cy="120" r="88"/>
+        <circle cx="120" cy="120" r="58"/>
+        <circle cx="120" cy="120" r="30"/>
+      </g>
+      <path class="cp-tick" d="M120 32V22M153.7 38.7 157.5 29.5M182.2 57.8 189.3 50.7M201.3 86.3 210.6 82.5M208 120h10M201.3 153.7 210.6 157.5M182.2 182.2 189.3 189.3M153.7 201.3 157.5 210.6M120 208v10M86.3 201.3 82.5 210.6M57.8 182.2 50.7 189.3M38.7 153.7 29.5 157.5M32 120H22M38.7 86.3 29.5 82.5M57.8 57.8 50.7 50.7M86.3 38.7 82.5 29.5"/>
+      <g class="cp-minor">
+        <path d="M159.6 80.4 139.8 108.6 120 120 131.4 100.2Z"/>
+        <path d="M159.6 159.6 131.4 139.8 120 120 139.8 131.4Z"/>
+        <path d="M80.4 159.6 108.6 139.8 120 120 100.2 131.4Z"/>
+        <path d="M80.4 80.4 100.2 108.6 120 120 108.6 100.2Z"/>
+      </g>
+      <g class="cp-major">
+        <path d="M120 36 128 94 120 120 112 94Z"/>
+        <path d="M204 120 146 128 120 120 146 112Z"/>
+        <path d="M120 204 112 146 120 120 128 146Z"/>
+        <path d="M36 120 94 112 120 120 94 128Z"/>
+      </g>
+      <circle class="cp-hub" cx="120" cy="120" r="4"/>
+    </svg>
+  </span>
+
+  <div class="wrap topbar__in">
+    <div class="topbar__id">
+      <span class="eyebrow">Diário de bordo</span>
+      <h1 class="boat-name" data-boat-name>Nome do Barco</h1>
+    </div>
+    <div class="topbar__actions">
+      <button class="icon-btn" data-action="install" hidden title="Instalar aplicativo" aria-label="Instalar aplicativo">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 20h14"/></svg>
+      </button>
+      <button class="icon-btn" data-action="theme" title="Alternar tema" aria-label="Alternar tema">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/><circle cx="12" cy="12" r="4"/></svg>
+      </button>
+      <button class="icon-btn" data-action="settings" title="Ajustes" aria-label="Ajustes">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.5-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 4.3a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.7 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 11a2 2 0 1 1 0 4Z"/></svg>
+      </button>
+      <span class="anchor-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="4.2" r="2.2"/><path d="M12 6.6V21m0 0c-4.2 0-7.4-3-7.8-7m7.8 7c4.2 0 7.4-3 7.8-7M2.6 14h3.2m12.4 0h3.2M8 9.4h8"/></svg>
+      </span>
+    </div>
+  </div>
+
+  <div class="wrap"><div class="rope-divider" aria-hidden="true"></div></div>
+</header>
+
+<main class="wrap" id="app">
+
+  <!-- ACERTO ENTRE SÓCIOS -->
+  <section class="card card--hero reveal" aria-labelledby="heroTitle">
+    <div class="hero__head">
+      <h2 class="eyebrow" id="heroTitle">Acerto entre sócios</h2>
+      <p class="hero__total">Total do barco <strong data-total>R$ 0,00</strong></p>
+    </div>
+
+    <div class="hero__core">
+      <p class="hero__label" data-balance-label>Carregando…</p>
+      <p class="hero__amount" data-balance-amount>R$ 0,00</p>
+      <p class="hero__hint" data-balance-hint>Lance a primeira despesa para começar.</p>
+      <button class="btn btn--gold hero__settle" data-action="settle" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="btn__ico"><path d="M4 8h13l-3-3m6 11H7l3 3"/></svg>
+        <span data-settle-text>Registrar acerto</span>
+      </button>
+    </div>
+
+    <div class="sea" aria-hidden="true">
+      <canvas class="sea__canvas" data-sea></canvas>
+      <span class="boat" data-boat>
+        <svg viewBox="0 0 64 40">
+          <path class="shade" d="M9 27h46l-7 10H16z"/>
+          <path class="hull" d="M6 24h52l-8 11H14z"/>
+          <path class="deck" d="M8 24h48l-1.4 2.4H9.4z"/>
+          <path class="mast" d="M32 24V4"/>
+          <path class="sail" d="M30 22V8l-13 14z"/>
+          <path class="sail2" d="M34 22V9l12 13z"/>
+          <path class="flag" d="M33 4h10l-3.4 2.6L43 9.2H33z"/>
+        </svg>
+      </span>
+    </div>
+
+    <div class="gauge" data-gauge aria-hidden="true">
+      <span class="gauge__mark"><span class="gauge__txt" data-gauge-txt></span></span>
+      <span class="gauge__avg"><span>média</span></span>
+    </div>
+
+    <div class="hero__legend">
+      <button class="legend" data-action="rename" data-who="a">
+        <span class="legend__name" data-name-a>Você</span>
+        <span class="legend__val" data-paid-a>R$ 0,00</span>
+      </button>
+      <button class="legend legend--right" data-action="rename" data-who="b">
+        <span class="legend__name" data-name-b>Sócio</span>
+        <span class="legend__val" data-paid-b>R$ 0,00</span>
+      </button>
+    </div>
+
+  </section>
+
+  <!-- LANÇAR DESPESA -->
+  <section class="block reveal" id="lancar">
+    <h2 class="section-title">Lançar despesa</h2>
+    <form class="card card--form" data-form autocomplete="off" novalidate>
+      <div class="grid-2">
+        <label class="field">
+          <span class="field__label">Descrição</span>
+          <input class="input" name="desc" type="text" placeholder="Ex: Diesel, marina, iscas…" maxlength="70" required>
+        </label>
+        <label class="field">
+          <span class="field__label">Valor (R$)</span>
+          <input class="input input--money" name="amount" type="text" inputmode="decimal" placeholder="0,00" required>
+        </label>
+        <label class="field">
+          <span class="field__label">Data</span>
+          <input class="input" name="date" type="date" required>
+        </label>
+        <div class="field">
+          <span class="field__label">Pago por</span>
+          <div class="seg" data-payer role="group" aria-label="Pago por">
+            <button type="button" class="seg__btn is-on" data-payer-val="a">Você</button>
+            <button type="button" class="seg__btn" data-payer-val="b">Sócio</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field__label">Categoria</span>
+        <div class="chips" data-categories role="radiogroup" aria-label="Categoria"></div>
+      </div>
+
+      <div class="field field--split">
+        <span class="field__label">Divisão da conta <span class="field__hint" data-split-hint>50% você · 50% sócio</span></span>
+        <input class="range" type="range" name="split" min="0" max="100" step="5" value="50" aria-label="Porcentagem que cabe a você">
+      </div>
+
+      <div class="extras">
+        <label class="switch">
+          <input type="checkbox" name="repeat">
+          <span class="switch__box" aria-hidden="true"></span>
+          <span class="switch__txt">Repete todo mês</span>
+        </label>
+
+        <div class="shot">
+          <input type="file" accept="image/*" data-photo-input hidden>
+          <button type="button" class="btn btn--ghost btn--small" data-action="photo">
+            <svg viewBox="0 0 24 24" aria-hidden="true" class="btn__ico"><path d="M4 8h3l1.6-2.4h6.8L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg>
+            <span data-photo-label>Anexar comprovante</span>
+          </button>
+          <span class="shot__thumb" data-photo-preview hidden>
+            <img alt="Comprovante anexado" data-photo-thumb>
+            <button type="button" class="shot__drop" data-action="photo-drop" aria-label="Remover comprovante">×</button>
+          </span>
+        </div>
+      </div>
+
+      <button class="btn btn--gold btn--block" type="submit">
+        <span data-submit-text>Registrar despesa</span>
+      </button>
+      <button class="btn btn--ghost btn--block" type="button" data-cancel-edit hidden>Cancelar edição</button>
+    </form>
+  </section>
+
+  <!-- FILTROS: ficam acima de tudo que eles filtram -->
+  <div class="filterbar reveal" role="group" aria-label="Filtros do diário">
+    <span class="filterbar__label">Filtrar</span>
+    <label class="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.3-4.3"/></svg>
+      <input type="search" data-search placeholder="Buscar…" aria-label="Buscar despesa">
+    </label>
+    <select class="select" data-filter-month aria-label="Filtrar por mês"><option value="all">Todos os meses</option></select>
+    <select class="select" data-filter-payer aria-label="Filtrar por pagador">
+      <option value="all">Ambos</option>
+      <option value="a">Você</option>
+      <option value="b">Sócio</option>
+    </select>
+  </div>
+
+  <!-- MARÉ DOS GASTOS -->
+  <section class="block reveal" data-tide-block hidden>
+    <div class="card tide-card">
+      <div class="tide-head">
+        <h3>Maré dos gastos</h3>
+        <p data-tide-note>gasto de cada mês · toque num mês para filtrar</p>
+      </div>
+      <div class="tide" data-tide></div>
+    </div>
+  </section>
+
+  <!-- RESUMO -->
+  <section class="block reveal">
+    <h2 class="section-title">Totais por categoria</h2>
+    <div class="stat-row">
+      <div class="stat"><span class="stat__k">Este mês</span><strong class="stat__v" data-stat-month>R$ 0,00</strong></div>
+      <div class="stat"><span class="stat__k">Média mensal</span><strong class="stat__v" data-stat-avg>R$ 0,00</strong></div>
+      <div class="stat"><span class="stat__k">Lançamentos</span><strong class="stat__v" data-stat-count>0</strong></div>
+    </div>
+    <div class="card card--cats">
+      <ul class="cats" data-cat-list></ul>
+      <p class="empty" data-cat-empty>Sem despesas no período selecionado.</p>
+    </div>
+  </section>
+
+  <!-- REGISTRO -->
+  <section class="block reveal">
+    <div class="section-head">
+      <h2 class="section-title">Registro de despesas</h2>
+      <p class="section-note" data-scope-note></p>
+    </div>
+    <ul class="entries" data-entries></ul>
+    <p class="empty" data-entries-empty>Nada lançado ainda. O diário está limpo. ⚓</p>
+    <p class="ledger-foot" data-ledger-foot hidden></p>
+  </section>
+
+  <footer class="foot reveal">
+    <div class="foot__btns">
+      <button class="btn btn--gold" data-action="share">
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="btn__ico"><path d="M4 12v7h16v-7M12 16V3m0 0 4 4m-4-4L8 7"/></svg>
+        Enviar resumo
+      </button>
+    </div>
+    <p class="foot__note">Sai um PDF com o acerto e os gastos, pronto para mandar ao sócio.<br>
+      Backup, planilha e nomes ficam nos <strong>Ajustes</strong>, no topo da tela.</p>
+    <p class="foot__sync" data-sync-nota hidden></p>
+    <input type="file" accept="application/json" data-import-file hidden>
+  </footer>
+</main>
+
+<button class="fab" data-action="new" aria-label="Nova despesa">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+</button>
+
+<!-- MODAL -->
+<div class="modal" data-modal hidden>
+  <div class="modal__backdrop" data-close-modal></div>
+  <div class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h2 class="modal__title" id="modalTitle">Ajustes do barco</h2>
+    <label class="field"><span class="field__label">Nome do barco</span>
+      <input class="input" data-set-boat maxlength="28" placeholder="Nome do Barco"></label>
+    <div class="grid-2">
+      <label class="field"><span class="field__label">Sócio 1 (você)</span>
+        <input class="input" data-set-a maxlength="18" placeholder="Você"></label>
+      <label class="field"><span class="field__label">Sócio 2</span>
+        <input class="input" data-set-b maxlength="18" placeholder="Sócio"></label>
+    </div>
+    <div class="rules" data-rules hidden>
+      <span class="field__label">Repetições mensais</span>
+      <ul class="rules__list" data-rules-list></ul>
+    </div>
+
+    <div class="banco">
+      <span class="field__label">Banco de dados e sócio</span>
+      <div class="banco__code" data-banco-caixa hidden>
+        <span>Código do barco</span>
+        <b data-banco-codigo>—</b>
+      </div>
+      <p class="banco__txt" data-banco-estado>Conectando ao banco de dados…</p>
+      <div class="dados__btns">
+        <button class="btn btn--gold btn--small" data-action="banco-convidar">Convidar sócio</button>
+        <button class="btn btn--ghost btn--small" data-action="banco-entrar">Usar o código do sócio</button>
+        <button class="btn btn--ghost btn--small" data-action="banco-sync">Salvar agora</button>
+      </div>
+    </div>
+
+    <div class="dados">
+      <span class="field__label">Backup e dados</span>
+      <div class="dados__btns">
+        <button class="btn btn--ghost btn--small" data-action="export">Exportar backup</button>
+        <button class="btn btn--ghost btn--small" data-action="import">Importar backup</button>
+        <button class="btn btn--ghost btn--small" data-action="csv">Baixar CSV</button>
+      </div>
+    </div>
+
+    <p class="modal__note">Para levar o diário para outro aparelho, use <strong>Exportar backup</strong> e abra o arquivo no outro celular com <strong>Importar</strong>. Os comprovantes ficam só neste aparelho.</p>
+    <button class="btn btn--gold btn--block" data-close-modal>Salvar e fechar</button>
+  </div>
+</div>
+
+<!-- COMPROVANTE EM TELA CHEIA -->
+<div class="lightbox" data-lightbox hidden>
+  <div class="lightbox__backdrop" data-close-lightbox></div>
+  <figure class="lightbox__fig">
+    <img data-lightbox-img alt="Comprovante da despesa">
+    <figcaption data-lightbox-cap></figcaption>
+  </figure>
+  <button class="lightbox__close" data-close-lightbox aria-label="Fechar comprovante">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+  </button>
+</div>
+
+<div class="toasts" data-toasts aria-live="polite"></div>
+
+<script src="src/js/utils.js"></script>
+<script src="src/js/store.js"></script>
+<script src="src/js/anim.js"></script>
+<script src="src/js/sea.js"></script>
+<script src="src/js/chart.js"></script>
+<script src="src/js/swipe.js"></script>
+<script src="src/js/fotos.js"></script>
+<script src="src/js/banco.js"></script>
+<script src="src/js/pdf.js"></script>
+<script src="src/js/relatorio.js"></script>
+<script src="src/js/backup.js"></script>
+<script src="src/js/comprovante.js"></script>
+<script src="src/js/shell.js"></script>
+<script src="src/js/ui.js"></script>
+<script src="src/js/app.js"></script>
+</body>
+</html>
