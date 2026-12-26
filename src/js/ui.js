@@ -295,7 +295,9 @@ App.ui = (function () {
           '<svg viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg></button>' +
         '<button class="entry__act entry__act--del" data-del="' + U.esc(e.id) + '" title="Excluir" aria-label="Excluir ' + U.esc(e.desc) + '">' +
           '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg></button>' +
-      '</span>';
+      '</span>' +
+      '<button class="entry__abrir" aria-expanded="false" aria-label="Opções de ' + U.esc(e.desc) + '">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>';
     return li;
   }
 

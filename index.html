@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="src/css/scene.css">
 <link rel="stylesheet" href="src/css/celular.css">
 </head>
-<body>
+<body data-tela="inicio">
 <a class="skip-link" href="#lancar">Ir para o lançamento de despesa</a>
 
 <div class="sea-bg" aria-hidden="true"></div>
@@ -77,7 +77,7 @@
 <main class="wrap" id="app">
 
   <!-- ACERTO ENTRE SÓCIOS -->
-  <section class="card card--hero reveal" aria-labelledby="heroTitle">
+  <section class="card card--hero reveal" data-telas="inicio" aria-labelledby="heroTitle">
     <div class="hero__head">
       <h2 class="eyebrow" id="heroTitle">Acerto entre sócios</h2>
       <p class="hero__total">Total do barco <strong data-total>R$ 0,00</strong></p>
@@ -127,7 +127,7 @@
   </section>
 
   <!-- LANÇAR DESPESA -->
-  <section class="block reveal" id="lancar">
+  <section class="block reveal" id="lancar" data-telas="lancar">
     <h2 class="section-title">Lançar despesa</h2>
     <form class="card card--form" data-form autocomplete="off" novalidate>
       <div class="grid-2">
@@ -190,7 +190,7 @@
   </section>
 
   <!-- FILTROS: ficam acima de tudo que eles filtram -->
-  <div class="filterbar reveal" role="group" aria-label="Filtros do diário">
+  <div class="filterbar reveal" data-telas="gastos relatorio" role="group" aria-label="Filtros do diário">
     <span class="filterbar__label">Filtrar</span>
     <label class="search">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.3-4.3"/></svg>
@@ -205,7 +205,7 @@
   </div>
 
   <!-- MARÉ DOS GASTOS -->
-  <section class="block reveal" data-tide-block hidden>
+  <section class="block reveal" data-tide-block data-telas="inicio relatorio" hidden>
     <div class="card tide-card">
       <div class="tide-head">
         <h3>Maré dos gastos</h3>
@@ -216,7 +216,7 @@
   </section>
 
   <!-- RESUMO -->
-  <section class="block reveal">
+  <section class="block reveal" data-telas="relatorio">
     <h2 class="section-title">Totais por categoria</h2>
     <div class="stat-row">
       <div class="stat"><span class="stat__k">Este mês</span><strong class="stat__v" data-stat-month>R$ 0,00</strong></div>
@@ -230,7 +230,7 @@
   </section>
 
   <!-- REGISTRO -->
-  <section class="block reveal">
+  <section class="block reveal" data-telas="gastos">
     <div class="section-head">
       <h2 class="section-title">Registro de despesas</h2>
       <p class="section-note" data-scope-note></p>
@@ -240,7 +240,7 @@
     <p class="ledger-foot" data-ledger-foot hidden></p>
   </section>
 
-  <footer class="foot reveal">
+  <footer class="foot reveal" data-telas="relatorio">
     <div class="foot__btns">
       <button class="btn btn--gold" data-action="share">
         <svg viewBox="0 0 24 24" aria-hidden="true" class="btn__ico"><path d="M4 12v7h16v-7M12 16V3m0 0 4 4m-4-4L8 7"/></svg>
@@ -257,6 +257,20 @@
 <button class="fab" data-action="new" aria-label="Nova despesa">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
 </button>
+
+<!-- CÁPSULA: navegação do celular -->
+<nav class="capsula" aria-label="Telas do app">
+  <button data-ir="inicio" aria-current="page">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v14m0 0c-4 0-7-3-7.500-7M12 21c4 0 7-3 7.500-7M8 10.500h8M12 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4"/></svg>Início</button>
+  <button data-ir="gastos">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>Gastos</button>
+  <button class="capsula__mais" data-ir="lancar" aria-label="Lançar despesa">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button data-ir="relatorio">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 20v-6M12 20V6M17 20v-9"/></svg>Relatório</button>
+  <button data-ir="ajustes">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m5 0h2M4 17h2m5 0h9M13 7a2.500 2.500 0 1 0 5 0 2.500 2.500 0 0 0-5 0M6 17a2.500 2.500 0 1 0 5 0 2.500 2.500 0 0 0-5 0"/></svg>Ajustes</button>
+</nav>
 
 <!-- MODAL -->
 <div class="modal" data-modal hidden>
@@ -325,6 +339,7 @@
 <script src="src/js/backup.js"></script>
 <script src="src/js/comprovante.js"></script>
 <script src="src/js/shell.js"></script>
+<script src="src/js/telas.js"></script>
 <script src="src/js/ui.js"></script>
 <script src="src/js/app.js"></script>
 </body>

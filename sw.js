@@ -1,5 +1,5 @@
 /* ============ service worker: app shell offline ============ */
-var CACHE = "diario-de-bordo-v10";
+var CACHE = "diario-de-bordo-v11";
 
 var SHELL = [
   './',
@@ -22,6 +22,7 @@ var SHELL = [
   'src/js/backup.js',
   'src/js/comprovante.js',
   'src/js/shell.js',
+  'src/js/telas.js',
   'src/js/ui.js',
   'src/js/app.js',
   'assets/fonts/playfair-display-latin-var.woff2',

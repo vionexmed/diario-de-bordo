@@ -59,8 +59,8 @@
 
   /** Mês escolhido no gráfico: vira filtro, e a água do cartão acompanha. */
   function escolherMes(key) {
-    filters.month = key;
-    r.monthFilter.value = key;
+    if (key !== 'all') App.telas.ir('relatorio');
+    filters.month = key; r.monthFilter.value = key;
     render();
     U.buzz(10);
   }
@@ -210,6 +210,7 @@
   }
 
   function highlight(id) {
+    App.telas.ir('gastos');
     requestAnimationFrame(function () {
       A.flash($('[data-id="' + id + '"]'));
     });
@@ -235,7 +236,7 @@
     App.comprovante.limpar();
     if (entry.foto) App.comprovante.carregar(entry);
 
-    form.classList.add('is-editing');
+    form.classList.add('is-editing'); App.telas.ir('lancar');
     $('[data-submit-text]').textContent = 'Salvar alterações';
     $('[data-cancel-edit]').hidden = false;
     $('#lancar').scrollIntoView({ behavior: A.calm ? 'auto' : 'smooth', block: 'center' });
@@ -340,7 +341,7 @@
       }, { threshold: 0.35 }).observe($('#lancar'));
     }
 
-    App.shell.recolherFab();
+    App.shell.recolherFab(); App.telas.montar();
     App.shell.ouvirInstalacao();
   }
 
@@ -387,7 +388,7 @@
     });
   }
 
-  function focusForm() {
+  function focusForm() { App.telas.ir('lancar');
     $('#lancar').scrollIntoView({ behavior: A.calm ? 'auto' : 'smooth', block: 'start' });
     setTimeout(function () { form.elements.desc.focus(); }, A.calm ? 0 : 420);
   }
@@ -422,7 +423,7 @@
     B.pintar();
     $('[data-modal]').hidden = false;
     var target = who === 'a' ? '[data-set-a]' : (who === 'b' ? '[data-set-b]' : '[data-set-boat]');
-    setTimeout(function () { $(target).select(); }, 120);
+    if (who || !window.matchMedia('(max-width: 899px)').matches) setTimeout(function () { $(target).select(); }, 120);  // no celular abriria o teclado
   }
 
   function closeModal() {
