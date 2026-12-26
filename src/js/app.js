@@ -204,8 +204,8 @@
     f.repeat.checked = false;
     App.comprovante.limpar();
     // no celular, devolver o foco reabriria o teclado e taparia a confirmação
-    if (!window.matchMedia('(hover: none)').matches) f.desc.focus();
-    else f.desc.blur();
+    if (!window.matchMedia('(hover: none)').matches) f.amount.focus();
+    else document.activeElement.blur();
     U.buzz(14);
   }
 
@@ -240,7 +240,7 @@
     $('[data-submit-text]').textContent = 'Salvar alterações';
     $('[data-cancel-edit]').hidden = false;
     $('#lancar').scrollIntoView({ behavior: A.calm ? 'auto' : 'smooth', block: 'center' });
-    setTimeout(function () { f.desc.focus(); }, A.calm ? 0 : 380);
+    setTimeout(function () { f.amount.focus(); }, A.calm ? 0 : 380);
   }
 
   function stopEditing() {
@@ -390,7 +390,7 @@
 
   function focusForm() { App.telas.ir('lancar');
     $('#lancar').scrollIntoView({ behavior: A.calm ? 'auto' : 'smooth', block: 'start' });
-    setTimeout(function () { form.elements.desc.focus(); }, A.calm ? 0 : 420);
+    setTimeout(function () { form.elements.amount.focus(); }, A.calm ? 0 : 420);
   }
 
   /* ================= ajustes ================= */

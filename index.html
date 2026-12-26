@@ -131,13 +131,13 @@
     <h2 class="section-title">Lançar despesa</h2>
     <form class="card card--form" data-form autocomplete="off" novalidate>
       <div class="grid-2">
+        <label class="field field--valor">
+          <span class="field__label">Valor (R$)</span>
+          <input class="input input--money" name="amount" type="text" inputmode="decimal" placeholder="0,00" required>
+        </label>
         <label class="field">
           <span class="field__label">Descrição</span>
           <input class="input" name="desc" type="text" placeholder="Ex: Diesel, marina, iscas…" maxlength="70" required>
-        </label>
-        <label class="field">
-          <span class="field__label">Valor (R$)</span>
-          <input class="input input--money" name="amount" type="text" inputmode="decimal" placeholder="0,00" required>
         </label>
         <label class="field">
           <span class="field__label">Data</span>

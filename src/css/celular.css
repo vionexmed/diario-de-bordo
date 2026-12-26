@@ -97,7 +97,7 @@ html[data-theme="dark"] .switch input:not(:checked) + .switch__box::after { back
   body[data-tela="relatorio"] [data-telas]:not([data-telas~="relatorio"]) { display: none; }
   /* lançar cabe numa tela: sem o cabeçalho, o botão de registrar fica à vista */
   body[data-tela="lancar"] .topbar { display: none; }
-  body[data-tela="lancar"] #app { padding-top: max(18px, env(safe-area-inset-top)); }
+  body[data-tela="lancar"] #app { padding-top: max(26px, calc(env(safe-area-inset-top) + 6px)); }
   #app > [data-telas] { margin-top: 0; }
   #app > [data-tide-block], #app > .filterbar ~ [data-telas] { margin-top: 20px; }
 
@@ -215,3 +215,130 @@ html[data-theme="dark"] .switch input:not(:checked) + .switch__box::after { back
 
 /* celular estreito: o nome quebra em duas linhas em vez de ser cortado */
 @media (max-width: 385px) { .entry__desc { white-space: normal; line-height: 1.3; } }
+
+/* ---------- lançar despesa: o valor manda, o resto cabe na mesma tela ---------- */
+@media (max-width: 620px) {
+  #lancar .section-title { text-align: center; margin-bottom: 12px; }
+  .card--form { padding: 0 14px 14px; overflow: hidden; }
+  .card--form .grid-2 { grid-template-columns: 1.08fr 1fr; gap: 12px 10px; }
+  .card--form .grid-2 > :nth-child(2) { grid-column: 1 / -1; }
+  .card--form .grid-2 > :last-child { grid-column: auto; }
+
+  /* valor: o mesmo azul do cartão do acerto */
+  .field--valor {
+    margin: 0 -14px 2px; padding: 14px; gap: 0; align-items: center;
+    background: linear-gradient(155deg, rgb(30,53,71), var(--navy) 50%, var(--navy-2));
+    border-bottom: 1px solid var(--card-line);
+  }
+  .field--valor .field__label { color: rgba(244,236,221,.8); }
+  .card--form .field--valor .input {
+    height: 62px; padding: 0; background: none; border: 0; box-shadow: none; text-align: center;
+    font: 400 50px/1 var(--serif); color: var(--gold-2); caret-color: var(--gold-2);
+  }
+  .field--valor .input::placeholder { color: rgba(220,180,85,.42); }
+  .card--form:has(.field--valor .input.is-bad) .field--valor { box-shadow: inset 0 -3px 0 var(--danger); }
+  .card--form .field--valor .input.is-bad { color: #f0937e; }
+
+  .card--form [type="date"] { min-width: 0; padding: 0 10px; font-size: 14.5px; }
+  .card--form .seg { height: 50px; padding: 4px; gap: 3px; }
+  .card--form .seg__btn { min-height: 0; padding: 0 4px; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .chip { border-color: transparent; }
+  .chip.is-on { border-color: var(--sea-crest); }
+
+  .field--split { gap: 2px; }
+  .field--split .field__label { flex-wrap: nowrap; white-space: nowrap; gap: 8px; letter-spacing: 0; }
+  .field--split .field__hint { font-size: 12.5px; letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; }
+
+  /* repetir e comprovante: dois botões iguais, lado a lado */
+  .extras { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0; border: 0; }
+  .extras .switch, .extras .btn {
+    height: 52px; padding: 0 11px; gap: 9px; border: 1px solid var(--line); border-radius: var(--r-md);
+    justify-content: flex-start; font-size: 13px; font-weight: 600; line-height: 1.2; text-align: left; color: var(--ink-soft);
+  }
+  .extras .switch__txt { font-size: 13px; line-height: 1.2; }
+  .extras .switch:has(:checked) { border-color: var(--teal); background: rgba(44,110,106,.2); }
+  .shot { display: flex; gap: 8px; min-width: 0; }
+  .shot .btn { flex: 1; min-width: 0; }
+  .card--form [type="submit"] { min-height: 52px; font-size: 16px; }
+}
+
+/* ---------- telas do tamanho do aparelho ----------
+   Início, Lançar e Ajustes ocupam a altura exata que sobra acima da cápsula, em
+   vez de passar dela por alguns pixels. Só Gastos e Relatório rolam. */
+@media (max-width: 899px) {
+  html { overscroll-behavior-y: none; }   /* sem o elástico quando tudo já cabe */
+  body { --rodape: calc(98px + env(safe-area-inset-bottom)); padding-bottom: var(--rodape); }
+  /* o cabeçalho fica fora do #app: quem divide a altura é o body */
+  body[data-tela="inicio"], body[data-tela="lancar"] { display: flex; flex-direction: column; }
+  body[data-tela="inicio"] #app, body[data-tela="lancar"] #app {
+    flex: 1 0 auto; display: flex; flex-direction: column;
+  }
+  /* o cartão do acerto cresce ou encolhe para preencher a tela */
+  body[data-tela="inicio"] .card--hero { flex: 1 0 auto; min-height: 286px; }
+  body[data-tela="inicio"] [data-tide-block] { flex: none; margin-bottom: 0; }
+  body[data-tela="lancar"] #lancar { flex: 1 0 auto; display: flex; flex-direction: column; margin-bottom: 0; }
+  #lancar .card--form { flex: 1 0 auto; justify-content: space-between; }
+  /* a altura que sobra vai para as categorias, não para vãos entre os campos */
+  #lancar .field:has(.chips) { flex: 1 0 auto; max-height: 200px; }
+  #lancar .chips { flex: 1 0 auto; }
+
+  .modal__panel { padding-bottom: var(--rodape); }
+  .modal__panel > [data-close-modal] { display: none; }   /* a cápsula já fecha */
+}
+
+/* na tela baixa o gráfico sai do Início; ele continua no Relatório */
+@media (max-width: 899px) and (max-height: 735px) {
+  body[data-tela="inicio"] [data-tide-block] { display: none; }
+}
+
+@media (max-width: 620px) {
+  .modal__panel { gap: 13px; }
+  .modal__panel .grid-2 { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .modal__panel .input { height: 48px; }
+  .banco__txt { margin-bottom: 2px; }
+  .modal__note { padding-top: 11px; }
+}
+
+/* lançar em tela baixa: encolhe os respiros, nunca o alvo de toque */
+@media (max-width: 620px) and (max-height: 860px) {
+  .field--valor { padding: 10px 14px; }
+  .card--form .field--valor .input { height: 48px; font-size: 44px; }
+  .chip__ico { font-size: 18px; line-height: 1.2; }
+  .field--split .range { height: 32px; }
+  #lancar .section-title { margin-bottom: 8px; }
+  .card--form { gap: 10px; }
+  .card--form .grid-2 { row-gap: 10px; }
+  .card--form .field { gap: 5px; }
+  .card--form .input, .card--form .seg { height: 46px; }
+  .chip { min-height: 54px; gap: 3px; padding: 4px 2px; }
+  .extras .switch, .extras .btn { height: 46px; }
+  .card--form [type="submit"] { min-height: 48px; padding-block: 0; }
+}
+@media (max-width: 620px) and (max-height: 820px) {
+  body[data-tela="lancar"] #app { padding-top: max(14px, env(safe-area-inset-top)); }
+  #lancar .section-title { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+}
+@media (max-width: 620px) and (max-height: 700px) {
+  /* categorias numa fileira que desliza de lado */
+  .chips { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -14px; padding: 0 14px; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: 0 0 76px; }
+  .field--valor { padding: 6px 14px; }
+  .card--form .field--valor .input { height: 46px; font-size: 38px; }
+  .card--form { gap: 7px; padding-bottom: 10px; }
+}
+@media (max-width: 620px) and (max-height: 760px) {
+  .card--form .input, .card--form .seg { height: 44px; }
+  .field--split .range { height: 32px; }
+}
+
+/* ---------- fundo calmo ----------
+   Em tela estreita as curvas do mar e a bússola passavam por trás dos textos.
+   Fica o azul liso; a bússola vira um halo discreto em volta da âncora. */
+@media (max-width: 899px) {
+  .sea-bg::before, .grain, .vignette, .foot::before { display: none; }
+  .sea-bg { background: linear-gradient(180deg, #13222e 0, var(--sand) 260px); }
+  .compass { left: auto; right: -29px; bottom: -2px; width: 132px; height: 132px; transform: none; }
+  html[data-theme="dark"] .compass { opacity: .1; color: var(--gold-2); }
+}
