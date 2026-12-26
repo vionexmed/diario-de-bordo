@@ -14,7 +14,7 @@ html[data-theme="dark"] .switch input:not(:checked) + .switch__box::after { back
 .hero__total, .legend__val { color: rgba(244,236,221,.82); }
 
 @media (max-width: 620px) {
-  .rope-divider { margin: 14px 0 20px; }
+  .rope-divider { height: 22px; }
   .block { margin: 28px 0; }
   .icon-btn { width: 44px; height: 44px; padding: 11px; }
 
@@ -339,6 +339,6 @@ html[data-theme="dark"] .switch input:not(:checked) + .switch__box::after { back
 @media (max-width: 899px) {
   .sea-bg::before, .grain, .vignette, .foot::before { display: none; }
   .sea-bg { background: linear-gradient(180deg, #13222e 0, var(--sand) 260px); }
-  .compass { left: auto; right: -29px; bottom: -2px; width: 132px; height: 132px; transform: none; }
+  .compass { left: auto; right: -29px; bottom: -16px; width: 132px; height: 132px; transform: none; }
   html[data-theme="dark"] .compass { opacity: .1; color: var(--gold-2); }
 }

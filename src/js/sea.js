@@ -37,7 +37,9 @@ App.sea = (function () {
     lerCores();
     redimensionar();
 
-    window.addEventListener('resize', U.debounce(redimensionar, 150));
+    // o cartão muda de altura sem a janela mudar (o gráfico aparece, a tela troca)
+    if ('ResizeObserver' in window) new ResizeObserver(redimensionar).observe(wrap);
+    else window.addEventListener('resize', U.debounce(redimensionar, 150));
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) parar(); else talvezRodar();
     });
@@ -71,6 +73,7 @@ App.sea = (function () {
   function redimensionar() {
     if (!cv) return;
     var box = wrap.getBoundingClientRect();
+    if (!box.width) return;                       // tela escondida: mede quando voltar
     w = Math.max(120, Math.round(box.width));
     h = Math.max(80, Math.round(box.height));
     dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -79,7 +82,7 @@ App.sea = (function () {
     cv.style.width = w + 'px';
     cv.style.height = h + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (!rodando) desenhar(performance.now());
+    desenhar(performance.now());                  // mudar o tamanho apaga o canvas
   }
 
   /* ---------- estado vindo dos dados ---------- */
