@@ -84,15 +84,41 @@ App.fotos = (function () {
     return new Blob([bytes], { type: mime || 'image/jpeg' });
   }
 
-  /** Manda a foto para o banco. Falhou (sem internet), fica na fila do aparelho. */
+  /** Manda a foto para o banco. Entra na fila ANTES de enviar: se o app fechar
+      no meio do caminho, ela ainda está lá na próxima abertura. */
   function subir(id, blob) {
-    if (!App.banco) return Promise.resolve(false);
-    return blobParaBase64(blob).then(function (b64) {
-      return App.banco.foto.salvar(id, b64, blob.type || 'image/jpeg');
-    }).then(function (ok) {
-      if (ok) marcarEnviada(id, false); else marcarEnviada(id, true);
+    marcar(FILA_APAGAR, id, false);
+    marcar(FILA, id, true);
+    return naVez(id, FILA, function () {
+      return blobParaBase64(blob).then(function (b64) {
+        return App.banco.foto.salvar(id, b64, blob.type || 'image/jpeg');
+      });
+    });
+  }
+
+  /** Apaga do banco, com a mesma garantia: sem internet, tenta de novo depois. */
+  function apagarDoBanco(id) {
+    marcar(FILA, id, false);
+    marcar(FILA_APAGAR, id, true);
+    return naVez(id, FILA_APAGAR, function () { return App.banco.foto.apagar(id); });
+  }
+
+  /* Um pedido por vez para cada foto: enviar e apagar em seguida não podem
+     chegar trocados ao banco. Só o último pedido tira a foto da fila. */
+  var emCurso = {};
+
+  function naVez(id, fila, pedir) {
+    var p = (emCurso[id] || Promise.resolve()).then(function () {
+      return App.banco ? pedir() : false;
+    }).catch(function () { return false; }).then(function (ok) {
+      if (emCurso[id] === p) {
+        delete emCurso[id];
+        if (ok) marcar(fila, id, false);
+      }
       return ok;
-    }).catch(function () { marcarEnviada(id, true); return false; });
+    });
+    emCurso[id] = p;
+    return p;
   }
 
   /** Baixa do banco a foto que este aparelho não tem e guarda para a próxima. */
@@ -105,29 +131,35 @@ App.fotos = (function () {
     }).catch(function () { return null; });
   }
 
-  /* Fila de quem ainda não subiu: sem internet na hora da foto, sobe depois. */
+  /* O que ainda falta combinar com o banco: fotos a enviar e fotos a apagar. */
   var FILA = 'diario-de-bordo:fotos-pendentes';
+  var FILA_APAGAR = 'diario-de-bordo:fotos-a-apagar';
 
-  function pendentes() {
-    try { return JSON.parse(localStorage.getItem(FILA) || '[]'); } catch (e) { return []; }
+  function lerFila(chave) {
+    try { return JSON.parse(localStorage.getItem(chave) || '[]'); } catch (e) { return []; }
   }
 
-  function marcarEnviada(id, aindaFalta) {
-    var fila = pendentes().filter(function (x) { return x !== id; });
-    if (aindaFalta) fila.push(id);
-    try { localStorage.setItem(FILA, JSON.stringify(fila.slice(-200))); } catch (e) { /* ignora */ }
+  function pendentes() { return lerFila(FILA); }
+
+  function marcar(chave, id, falta) {
+    var fila = lerFila(chave).filter(function (x) { return x !== id; });
+    if (falta) fila.push(id);
+    try { localStorage.setItem(chave, JSON.stringify(fila.slice(-200))); } catch (e) { /* ignora */ }
   }
 
-  /** Chamada a cada sincronização: tenta subir o que ficou para trás. */
+  /** Chamada a cada sincronização: envia e apaga o que ficou para trás. */
   function subirPendentes() {
-    var fila = pendentes();
-    if (!fila.length) return Promise.resolve(0);
-    return Promise.all(fila.map(function (id) {
-      return obterLocal(id).then(function (blob) {
-        if (!blob) { marcarEnviada(id, false); return false; }
+    function parada(id) { return !emCurso[id]; }
+    var apagar = lerFila(FILA_APAGAR).filter(parada).map(apagarDoBanco);
+    var enviar = pendentes().filter(parada).map(function (id) {
+      return lerLocal(id).then(function (blob) {
+        if (emCurso[id] || pendentes().indexOf(id) < 0) return false;   // mudou enquanto lia
+        if (!blob) { marcar(FILA, id, false); return false; }
         return subir(id, blob);
-      });
-    })).then(function (rs) { return rs.filter(Boolean).length; });
+      }).catch(function () { return false; });   // o aparelho não leu agora: segue na fila
+    });
+    return Promise.all(enviar.concat(apagar))
+      .then(function (rs) { return rs.filter(Boolean).length; });
   }
 
   /* ---------- API ---------- */
@@ -147,10 +179,12 @@ App.fotos = (function () {
     });
   }
 
+  function lerLocal(id) {
+    return transacao('readonly').then(function (loja) { return pedido(loja.get(id)); });
+  }
+
   function obterLocal(id) {
-    return transacao('readonly')
-      .then(function (loja) { return pedido(loja.get(id)); })
-      .catch(function () { return null; });
+    return lerLocal(id).catch(function () { return null; });
   }
 
   /** Procura no aparelho; não achando, busca no banco. */
@@ -178,8 +212,7 @@ App.fotos = (function () {
 
   function remover(id) {
     soltar(id);
-    marcarEnviada(id, false);
-    if (App.banco) App.banco.foto.apagar(id);
+    apagarDoBanco(id);
     return transacao('readwrite')
       .then(function (loja) { return pedido(loja.delete(id)); })
       .catch(function () { return null; });

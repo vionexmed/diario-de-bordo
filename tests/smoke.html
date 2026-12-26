@@ -205,10 +205,7 @@ function run(w, d) {
         check('label "Tudo acertado"', q('[data-balance-label]').textContent === 'Tudo acertado', q('[data-balance-label]').textContent);
         check('categorias ignoram o acerto', S.byCategory().every(function (row) { return row.cat.id !== 'acerto'; }));
 
-        var temaAntes = S.get().theme;
-        q('[data-action="theme"]').click();
-        check('tema alterna', S.get().theme !== temaAntes, S.get().theme);
-        check('data-theme aplicado', ['light', 'dark'].indexOf(d.documentElement.dataset.theme) >= 0, d.documentElement.dataset.theme);
+        check('tema escuro fixo', d.documentElement.dataset.theme === 'dark', d.documentElement.dataset.theme);
 
         q('[data-action="settings"]').click();
         check('modal abre', q('[data-modal]').hidden === false);
@@ -377,6 +374,15 @@ function run(w, d) {
             d.querySelectorAll('.rules__item').length);
           d.querySelector('[data-rule-off]').click();
           check('parar repetição remove a regra', S.rules().length === antesRegras, S.rules().length);
+          S.mesclar({ rules: [r] });
+          check('regra removida não volta na sincronização', S.rules().length === antesRegras, S.rules().length);
+
+          // o outro celular gerou o mesmo mês: o id é o mesmo, vira um lançamento só
+          var g = novas[0], total = S.get().entries.length;
+          S.mesclar({ entries: [Object.assign({}, g)] });
+          check('mês gerado nos dois celulares não duplica',
+            g.id === 'rep-' + r.id + '-' + U.monthKey(g.date) && S.get().entries.length === total,
+            S.get().entries.length + ' de ' + total);
 
           /* ================= resumo para o WhatsApp ================= */
           var txt = App2.backup.textoResumo('all');

@@ -238,6 +238,7 @@ App.store = (function () {
     for (var i = 0; i < state.rules.length; i++) {
       if (state.rules[i].id === id) {
         var fora = state.rules.splice(i, 1)[0];
+        marcarApagado(id);   // sem a lápide, a sincronização traz a regra de volta
         emit();
         return fora;
       }
@@ -249,6 +250,9 @@ App.store = (function () {
    * Gera os lançamentos que faltam de cada repetição, do mês seguinte ao último
    * gerado até o mês corrente. Nunca cria mês futuro, e como `last` só avança,
    * apagar um lançamento gerado não faz ele voltar no próximo carregamento.
+   *
+   * O id sai da regra e do mês, não de sorteio: quando os dois celulares geram
+   * o mesmo mês antes de sincronizar, a mesclagem vê um lançamento só.
    */
   function runRules(stamp) {
     var hoje = U.monthKey(U.today());
@@ -257,7 +261,8 @@ App.store = (function () {
       var m = r.from, guarda = 0;
       while (m <= hoje && guarda++ < 240) {
         if (!r.last || m > r.last) {
-          var e = sanitize({
+          var e = jaGerado(r.id, m) ? null : sanitize({
+            id: idGerado(r.id, m),
             type: 'expense', desc: r.desc, amount: r.amount, date: dataNoMes(m, r.day),
             payer: r.payer, split: r.split, category: r.category, rule: r.id,
             createdAt: (stamp || 0) + criados.length
@@ -270,6 +275,17 @@ App.store = (function () {
     });
     if (criados.length) emit();
     return criados;
+  }
+
+  function idGerado(regra, mes) { return 'rep-' + regra + '-' + mes; }
+
+  /** O mês desta regra já existe (ou já foi apagado) por aqui? */
+  function jaGerado(regra, mes) {
+    var id = idGerado(regra, mes);
+    return state.apagados.some(function (t) { return t.id === id; }) ||
+      state.entries.some(function (e) {
+        return e.id === id || (e.rule === regra && U.monthKey(e.date) === mes);
+      });
   }
 
   function mesSeguinte(key) {
@@ -419,7 +435,12 @@ App.store = (function () {
     });
 
     state.entries = juntar(state.entries, deLa.entries, mortos, 'mexidoEm');
+    var geradoAte = {};       // o mês mais adiantado dos dois lados
+    state.rules.concat(deLa.rules).forEach(function (r) {
+      if (r.last > (geradoAte[r.id] || '')) geradoAte[r.id] = r.last;
+    });
     state.rules = juntar(state.rules, deLa.rules, mortos, null);
+    state.rules.forEach(function (r) { r.last = geradoAte[r.id] || r.last; });
     state.apagados = Object.keys(mortos).map(function (id) {
       return { id: id, em: mortos[id] };
     }).sort(function (x, y) { return x.em - y.em; }).slice(-500);

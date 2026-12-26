@@ -36,10 +36,18 @@ App.banco = (function () {
 
   /* ---------- chamadas ---------- */
 
-  function chamar(funcao, corpo) {
+  /* Sinal fraco deixa o pedido pendurado, sem resposta nem erro. Sem prazo, ele
+     seguraria a fila inteira; a foto é maior e ganha mais tempo. */
+  var PRAZO = 20000;
+  var PRAZO_FOTO = 90000;
+
+  function chamar(funcao, corpo, prazo) {
     if (!navigator.onLine) return Promise.reject(new Error('offline'));
+    var corte = new AbortController();
+    var alarme = setTimeout(function () { corte.abort(); }, prazo || PRAZO);
     return fetch(URL_BASE + '/rest/v1/rpc/' + funcao, {
       method: 'POST',
+      signal: corte.signal,
       headers: {
         'apikey': CHAVE,
         'Authorization': 'Bearer ' + CHAVE,
@@ -54,7 +62,11 @@ App.banco = (function () {
       }
       return res.json();
     }).then(function (linhas) {
+      clearTimeout(alarme);
       return Array.isArray(linhas) ? linhas[0] : linhas;
+    }).catch(function (e) {
+      clearTimeout(alarme);
+      throw corte.signal.aborted ? new Error('offline') : e;
     });
   }
 
@@ -65,11 +77,11 @@ App.banco = (function () {
 
   var foto = {
     salvar: function (entryId, base64, mime) {
-      return chamar('foto_salvar', { p_entry: entryId, p_imagem: base64, p_mime: mime })
+      return chamar('foto_salvar', { p_entry: entryId, p_imagem: base64, p_mime: mime }, PRAZO_FOTO)
         .then(function (r) { return !!(r && r.ok); });
     },
     ler: function (entryId) {
-      return chamar('foto_ler', { p_entry: entryId })
+      return chamar('foto_ler', { p_entry: entryId }, PRAZO_FOTO)
         .then(function (r) { return r && r.imagem ? r : null; });
     },
     apagar: function (entryId) {
@@ -94,8 +106,8 @@ App.banco = (function () {
    * Lê o banco, mistura com o que há aqui e devolve o resultado para os dois
    * lados. Chamadas simultâneas viram uma só, com repique no fim.
    */
-  function salvarAgora(forcar) {
-    if (rodando) { refazer = refazer || !!forcar; return rodando; }
+  function salvarAgora() {
+    if (rodando) { refazer = true; return rodando; }
 
     anunciar('salvando');
     rodando = ciclo(2).then(function (r) {
@@ -161,7 +173,7 @@ App.banco = (function () {
   function montar() {
     aoMudar(pintar);
     pintar();
-    salvarAgora(true);
+    salvarAgora();
 
     // o lançamento do outro chega sozinho: relê de tempos em tempos
     clearInterval(relogio);
@@ -169,7 +181,7 @@ App.banco = (function () {
     document.addEventListener('visibilitychange', function () {
       if (!document.hidden) salvarAgora();
     });
-    window.addEventListener('online', function () { salvarAgora(true); });
+    window.addEventListener('online', function () { salvarAgora(); });
   }
 
   function pintar() {
