@@ -340,6 +340,7 @@
       }, { threshold: 0.35 }).observe($('#lancar'));
     }
 
+    App.shell.recolherFab();
     App.shell.ouvirInstalacao();
   }
 

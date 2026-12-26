@@ -75,6 +75,14 @@ App.utils = (function () {
     return fmtDate(iso);
   }
 
+  /** Igual à anterior, com "5 dez" no lugar da data inteira: na lista, o ano já
+      está no título do mês. */
+  function fmtDateCurta(iso) {
+    var txt = fmtDateSmart(iso);
+    if (txt !== fmtDate(iso)) return txt;
+    return Number(iso.slice(8, 10)) + ' ' + monthLabel(monthKey(iso)).slice(0, 3).toLowerCase();
+  }
+
   /* ---------- DOM ---------- */
 
   function $(sel, root) { return (root || document).querySelector(sel); }
@@ -133,7 +141,7 @@ App.utils = (function () {
   return {
     money: money, moneyShort: moneyShort, toCents: toCents, maskMoney: maskMoney,
     parseISO: parseISO, toISO: toISO, today: today, monthKey: monthKey,
-    monthLabel: monthLabel, fmtDate: fmtDate, fmtDateSmart: fmtDateSmart,
+    monthLabel: monthLabel, fmtDate: fmtDate, fmtDateSmart: fmtDateSmart, fmtDateCurta: fmtDateCurta,
     $: $, $$: $$, el: el, esc: esc,
     uid: uid, debounce: debounce, clamp: clamp,
     download: download, downloadBlob: downloadBlob, buzz: buzz

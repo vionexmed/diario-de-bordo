@@ -71,6 +71,10 @@ html[data-theme="dark"] {
 
 html, body { margin: 0; padding: 0; }
 
+/* rola normalmente, só não desenha a barra na lateral */
+html, .modal__panel { scrollbar-width: none; }
+html::-webkit-scrollbar, .modal__panel::-webkit-scrollbar { display: none; }
+
 /* `clip` e não `hidden`: hidden faz da raiz um contêiner rolável, e o celular
    passa a contar a sobra na largura de layout — o 100vw cresce e o botão
    flutuante sai da tela. clip corta a sobra sem criar rolagem lateral. */

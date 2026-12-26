@@ -115,7 +115,7 @@ App.ui = (function () {
       var credor = s.creditor === 'a' ? st.names.a : st.names.b;
       r.balLabel.textContent = devedor + ' deve a ' + credor;
       // "metade" seria mentira quando a divisão não é 50/50
-      r.balHint.textContent = 'Cabe a ' + st.names.a + ' ' + U.money(s.owed.a) +
+      r.balHint.textContent = s.owed.a === s.owed.b ? 'Metade de cada um: ' + U.money(s.owed.a) : 'Cabe a ' + st.names.a + ' ' + U.money(s.owed.a) +
         ' · a ' + st.names.b + ' ' + U.money(s.owed.b);
     }
 
@@ -276,9 +276,9 @@ App.ui = (function () {
 
     // no celular a categoria sai da linha: o emoji do selo já diz qual é
     var meta = isSettle
-      ? '<b>' + U.esc(who) + '</b> pagou <b>' + U.esc(other) + '</b><span class="dot"></span>' + U.esc(U.fmtDateSmart(e.date))
-      : '<span class="meta-cat">' + U.esc(cat.label) + '<span class="dot"></span></span>pago por <b>' + U.esc(who) + '</b><span class="dot"></span>' +
-        U.esc(U.fmtDateSmart(e.date)) + (e.split !== 50 ? '<span class="dot"></span>' + e.split + '/' + (100 - e.split) : '') +
+      ? '<b>' + U.esc(who) + '</b> pagou <b>' + U.esc(other) + '</b><span class="dot"></span>' + U.esc(U.fmtDateCurta(e.date))
+      : '<span class="meta-cat">' + U.esc(cat.label) + '<span class="dot"></span></span><span class="meta-por">pago por </span><b>' + U.esc(who) + '</b><span class="dot"></span>' +
+        U.esc(U.fmtDateCurta(e.date)) + (e.split !== 50 ? '<span class="dot"></span>' + e.split + '/' + (100 - e.split) : '') +
         (e.rule ? '<span class="dot"></span><span class="entry__rep" title="Lançado pela repetição mensal">🔁</span>' : '');
 
     li.innerHTML =

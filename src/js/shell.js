@@ -39,6 +39,19 @@ App.shell = (function () {
     App.ui.toast('No iPhone: toque em Compartilhar → “Adicionar à Tela de Início”.', { icon: '📱' });
   }
 
+  /* ---------- botão flutuante ---------- */
+
+  /** Recolhe o + enquanto a pessoa desce a lista, para não cobrir os valores. */
+  function recolherFab() {
+    var fab = U.$('.fab'), antes = window.scrollY;
+    window.addEventListener('scroll', function () {
+      var y = Math.max(0, window.scrollY);
+      if (Math.abs(y - antes) < 8) return;
+      fab.classList.toggle('is-descendo', y > antes && y > 80);
+      antes = y;
+    }, { passive: true });
+  }
+
   /* ---------- service worker ---------- */
 
   function registrarSW() {
@@ -51,6 +64,6 @@ App.shell = (function () {
 
   return {
     aplicarTema: aplicarTema,
-    ouvirInstalacao: ouvirInstalacao, instalar: instalar, registrarSW: registrarSW
+    ouvirInstalacao: ouvirInstalacao, instalar: instalar, recolherFab: recolherFab, registrarSW: registrarSW
   };
 })();

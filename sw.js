@@ -1,5 +1,5 @@
 /* ============ service worker: app shell offline ============ */
-var CACHE = "diario-de-bordo-v9";
+var CACHE = "diario-de-bordo-v10";
 
 var SHELL = [
   './',
@@ -8,6 +8,7 @@ var SHELL = [
   'src/css/base.css',
   'src/css/components.css',
   'src/css/scene.css',
+  'src/css/celular.css',
   'src/js/utils.js',
   'src/js/store.js',
   'src/js/anim.js',
@@ -24,10 +25,11 @@ var SHELL = [
   'src/js/ui.js',
   'src/js/app.js',
   'assets/fonts/playfair-display-latin-var.woff2',
-  'assets/favicon.svg',
-  'assets/icon-192.png',
-  'assets/icon-512.png',
-  'assets/apple-touch-icon.png'
+  'assets/favicon-48.png?v=2',
+  'assets/favicon.svg?v=2',
+  'assets/icon-192.png?v=2',
+  'assets/icon-512.png?v=2',
+  'assets/apple-touch-icon.png?v=2'
 ];
 
 self.addEventListener('install', function (event) {
