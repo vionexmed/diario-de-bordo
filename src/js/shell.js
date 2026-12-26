@@ -25,6 +25,10 @@ App.shell = (function () {
       eventoInstalar = ev;
       U.$('[data-action="install"]').hidden = false;
     });
+    window.addEventListener('appinstalled', function () {
+      eventoInstalar = null;
+      U.$('[data-action="install"]').hidden = true;
+    });
     // iOS não dispara o evento acima: mostra o botão para explicar o caminho manual
     if (navigator.standalone === false) U.$('[data-action="install"]').hidden = false;
   }
@@ -54,10 +58,42 @@ App.shell = (function () {
 
   /* ---------- service worker ---------- */
 
+  /** Recarregar agora perderia algo? Campo em uso, despesa pela metade, ajustes ou "desfazer". */
+  function ocupado() {
+    var f = document.querySelector('[data-form]'), el = document.activeElement;
+    return !!(el && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) ||
+      !!f.elements.desc.value || !!f.elements.amount.value || f.classList.contains('is-editing') ||
+      !document.querySelector('[data-photo-preview]').hidden ||
+      !document.querySelector('[data-modal]').hidden ||
+      !!document.querySelector('.toast');
+  }
+
   function registrarSW() {
     if (!('serviceWorker' in navigator)) return;
     if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
-    navigator.serviceWorker.register('sw.js').catch(function (err) {
+    var sw = navigator.serviceWorker;
+    // na primeira visita o SW também assume a página, mas não há versão velha na tela
+    var jaTinha = !!sw.controller, esperando = null;
+
+    sw.addEventListener('controllerchange', function () {
+      if (!jaTinha) { jaTinha = true; return; }
+      if (esperando) return;
+      esperando = setInterval(function () {
+        if (ocupado()) return;
+        clearInterval(esperando);
+        location.reload();
+      }, 1000);
+    });
+
+    // pede ao aparelho para não apagar os dados quando faltar espaço
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+
+    sw.register('sw.js').then(function (reg) {
+      // app instalado volta do segundo plano sem recarregar: pergunta de novo aí
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) reg.update().catch(function () { /* sem internet */ });
+      });
+    }).catch(function (err) {
       console.warn('Service worker não registrado:', err);
     });
   }

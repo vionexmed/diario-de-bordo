@@ -1,4 +1,5 @@
 {
+  "id": "./",
   "name": "Diário de Bordo — Despesas do Barco",
   "short_name": "Diário de Bordo",
   "description": "Controle de despesas de pesca entre sócios, com acerto automático. Funciona offline.",
@@ -11,7 +12,11 @@
   "orientation": "portrait-primary",
   "background_color": "#0c1720",
   "theme_color": "#0c1720",
-  "categories": ["finance", "productivity", "utilities"],
+  "categories": [
+    "finance",
+    "productivity",
+    "utilities"
+  ],
   "icons": [
     { "src": "assets/icon-192.png?v=2", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "assets/icon-512.png?v=2", "sizes": "512x512", "type": "image/png", "purpose": "any" },
@@ -22,7 +27,33 @@
       "name": "Lançar despesa",
       "short_name": "Lançar",
       "url": "./#lancar",
-      "description": "Registrar uma nova despesa do barco"
+      "description": "Registrar uma nova despesa do barco",
+      "icons": [
+        { "src": "assets/icon-192.png?v=2", "sizes": "192x192", "type": "image/png" }
+      ]
+    },
+    {
+      "name": "Ver gastos",
+      "short_name": "Gastos",
+      "url": "./#gastos",
+      "description": "Lista de despesas por mês",
+      "icons": [
+        { "src": "assets/icon-192.png?v=2", "sizes": "192x192", "type": "image/png" }
+      ]
+    },
+    {
+      "name": "Relatório",
+      "short_name": "Relatório",
+      "url": "./#relatorio",
+      "description": "Totais por categoria e resumo em PDF",
+      "icons": [
+        { "src": "assets/icon-192.png?v=2", "sizes": "192x192", "type": "image/png" }
+      ]
     }
+  ],
+  "screenshots": [
+    { "src": "assets/telas/inicio.png", "sizes": "1000x1800", "type": "image/png", "form_factor": "narrow", "label": "Acerto entre os sócios" },
+    { "src": "assets/telas/gastos.png", "sizes": "1000x1800", "type": "image/png", "form_factor": "narrow", "label": "Gastos agrupados por mês" },
+    { "src": "assets/telas/lancar.png", "sizes": "1000x1800", "type": "image/png", "form_factor": "narrow", "label": "Lançar uma despesa" }
   ]
 }

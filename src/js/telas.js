@@ -9,8 +9,29 @@ App.telas = (function () {
   var U = App.utils;
   var atual = 'inicio';
   var alturas = {};       // onde cada tela estava rolada
+  var TELAS = ['inicio', 'gastos', 'lancar', 'relatorio'];
+  var modal, fechar;
 
   function noCelular() { return window.matchMedia('(max-width: 899px)').matches; }
+
+  /* ---------- botão voltar do aparelho ----------
+     O Início é o chão. Fora dele (ou com os Ajustes abertos) existe UM passo a
+     mais no histórico: voltar leva ao Início, e voltar no Início sai do app. */
+  function passo() { return !!(history.state && history.state.tela); }
+
+  function anotar() {
+    if (!noCelular()) return;
+    var fora = atual !== 'inicio' || !modal.hidden;
+    if (fora && passo()) history.replaceState({ tela: atual }, '');
+    else if (fora) history.pushState({ tela: atual }, '');
+    else if (passo()) history.back();
+  }
+
+  function voltou() {
+    if (!noCelular() || passo()) return;
+    if (!modal.hidden) { fechar.click(); return; }   // fechar chama anotar()
+    ir('inicio');
+  }
 
   function ir(tela) {
     if (tela === atual) return;
@@ -18,6 +39,7 @@ App.telas = (function () {
     atual = tela;
     document.body.dataset.tela = tela;
     marcar(tela);
+    anotar();
     if (noCelular()) {
       window.scrollTo({ top: tela === 'lancar' ? 0 : alturas[tela] || 0, behavior: 'instant' });
       window.dispatchEvent(new Event('resize'));   // o mar mede o cartão de novo
@@ -43,9 +65,19 @@ App.telas = (function () {
     });
   }
 
+  /** Atalhos do ícone instalado: #lancar, #gastos, #relatorio. */
+  function atalho() {
+    var pedida = location.hash.slice(1);
+    if (TELAS.indexOf(pedida) < 1 || !noCelular()) return false;
+    history.replaceState(null, '', location.pathname);
+    if (!modal.hidden) fechar.click();
+    if (pedida === atual) anotar(); else ir(pedida);
+    return true;
+  }
+
   function montar() {
-    var modal = U.$('[data-modal]');
-    var fechar = U.$('button[data-close-modal]');
+    modal = U.$('[data-modal]');
+    fechar = U.$('button[data-close-modal]');
 
     U.$('.capsula').addEventListener('click', function (ev) {
       var b = ev.target.closest('[data-ir]');
@@ -61,13 +93,22 @@ App.telas = (function () {
     });
 
     // Ajustes é uma janela: ao fechar, a marca volta para a tela que estava aberta
-    new MutationObserver(function () { marcar(modal.hidden ? atual : 'ajustes'); })
+    new MutationObserver(function () { marcar(modal.hidden ? atual : 'ajustes'); anotar(); })
       .observe(modal, { attributes: true, attributeFilter: ['hidden'] });
 
     U.$('[data-entries]').addEventListener('click', abrirGasto);
 
     U.$('[data-cancel-edit]').addEventListener('click', function () { ir('gastos'); });
-    if (location.hash === '#lancar') ir('lancar');   // atalho do ícone instalado
+
+    history.scrollRestoration = 'manual';
+    window.addEventListener('popstate', voltou);
+
+    window.addEventListener('hashchange', atalho);   // atalho com o app já aberto
+
+    var antes = passo() && history.state.tela;       // a tela de antes de recarregar
+    if (atalho()) return;
+    if (antes === 'inicio') anotar();
+    else if (TELAS.indexOf(antes) > 0) ir(antes);
   }
 
   return { montar: montar, ir: ir };

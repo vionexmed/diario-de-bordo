@@ -1,9 +1,10 @@
 /* ============ service worker: app shell offline ============ */
-var CACHE = "diario-de-bordo-v13";
+/* Troque o número a CADA publicação: o app abre sempre pela cópia guardada, e é
+   a mudança deste arquivo que avisa os celulares de que há versão nova. */
+var CACHE = "diario-de-bordo-v14";
 
 var SHELL = [
   './',
-  'index.html',
   'manifest.webmanifest',
   'src/css/base.css',
   'src/css/components.css',
@@ -36,10 +37,8 @@ var SHELL = [
 self.addEventListener('install', function (event) {
   event.waitUntil(
     caches.open(CACHE).then(function (cache) {
-      // addAll falha inteiro se um item faltar; adiciona um a um para ser tolerante.
-      return Promise.all(SHELL.map(function (url) {
-        return cache.add(new Request(url, { cache: 'reload' })).catch(function () { /* segue o baile */ });
-      }));
+      // tudo ou nada: se a rede cair no meio, a versão antiga continua inteira
+      return cache.addAll(SHELL.map(function (url) { return new Request(url, { cache: 'reload' }); }));
     }).then(function () { return self.skipWaiting(); })
   );
 });
@@ -54,37 +53,16 @@ self.addEventListener('activate', function (event) {
   );
 });
 
+/* Cópia guardada primeiro, página e arquivos juntos: abre na hora mesmo com sinal
+   ruim e nunca mistura a página de uma versão com o estilo de outra. */
 self.addEventListener('fetch', function (event) {
-  var req = event.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  var req = event.request, url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== location.origin) return;
 
-  // Navegação: rede primeiro, cai para o shell salvo quando offline.
-  if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req).then(function (res) {
-        var copy = res.clone();
-        caches.open(CACHE).then(function (c) { c.put('index.html', copy); });
-        return res;
-      }).catch(function () {
-        return caches.match('index.html').then(function (hit) {
-          return hit || caches.match('./');
-        });
-      })
-    );
-    return;
-  }
-
-  // Assets: cache primeiro, revalidando em segundo plano.
+  var raiz = new URL('./', location.href).pathname;
+  var pagina = req.mode === 'navigate' && (url.pathname === raiz || url.pathname === raiz + 'index.html');
   event.respondWith(
-    caches.match(req).then(function (hit) {
-      var network = fetch(req).then(function (res) {
-        if (res && res.ok) {
-          var copy = res.clone();
-          caches.open(CACHE).then(function (c) { c.put(req, copy); });
-        }
-        return res;
-      }).catch(function () { return hit; });
-      return hit || network;
-    })
+    caches.open(CACHE).then(function (c) { return c.match(pagina ? './' : req); })
+      .then(function (hit) { return hit || fetch(req); })
   );
 });
