@@ -290,7 +290,7 @@ function run(w, d) {
         check('curva não estoura os limites do plot', ys.every(function (y) { return y >= 20 && y <= 130; }),
           Math.min.apply(null, ys) + '..' + Math.max.apply(null, ys));
 
-        d.querySelector('.tide__hit[data-i="0"]').dispatchEvent(new w.Event('pointerdown', { bubbles: true }));
+        d.querySelector('.tide__hit[data-i="0"]').dispatchEvent(new w.Event('click', { bubbles: true }));
         return wait(80);
       }).then(function () {
         check('clicar no mês da maré filtra o registro', q('[data-filter-month]').value === '2026-06',

@@ -365,9 +365,15 @@ html[data-theme="dark"] .switch input:not(:checked) + .switch__box::after { back
 
 /* Início em tela baixa: com dívida aparece o botão de acerto, e ainda cabe tudo */
 @media (max-width: 899px) and (max-height: 860px) {
-  body[data-tela="inicio"] [data-tide-note] { display: none; }
   body[data-tela="inicio"] .card--hero { padding-block: 16px; }
   body[data-tela="inicio"] .hero__settle { margin-top: 8px; }
   body[data-tela="inicio"] .hero__core { padding: 6px 0 4px; }
   body[data-tela="inicio"] .hero__amount { font-size: clamp(38px, 11.5vw, 48px); }
+}
+
+/* No Início o gráfico é só para olhar: colado na cápsula, o dedo pegava um mês
+   sem querer e trocava de tela. Filtrar por mês é no Relatório. */
+@media (max-width: 899px) {
+  body[data-tela="inicio"] [data-tide-block] { pointer-events: none; }
+  body[data-tela="inicio"] [data-tide-note] { display: none; }
 }

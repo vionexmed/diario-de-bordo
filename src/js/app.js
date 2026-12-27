@@ -59,7 +59,7 @@
 
   /** Mês escolhido no gráfico: vira filtro, e a água do cartão acompanha. */
   function escolherMes(key) {
-    if (key !== 'all') App.telas.ir('relatorio');
+    if (!r.monthFilter.querySelector('[value="' + key + '"]')) return;   // mês sem gasto não está na lista
     filters.month = key; r.monthFilter.value = key;
     render();
     U.buzz(10);

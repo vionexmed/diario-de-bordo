@@ -26,7 +26,7 @@ App.chart = (function () {
 
     svg.addEventListener('pointermove', aoMover);
     svg.addEventListener('pointerleave', limparFoco);
-    svg.addEventListener('pointerdown', aoClicar);
+    svg.addEventListener('click', aoClicar);   // não no encostar: rolar a tela escolhia um mês
     svg.addEventListener('keydown', aoTeclar);
     svg.addEventListener('blur', limparFoco);
 
