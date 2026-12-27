@@ -75,13 +75,32 @@ App.telas = (function () {
     return true;
   }
 
+  /* Só o ícone e o nome trocam de tela. A borda de cima da cápsula fica colada no
+     conteúdo, e o iPhone ainda puxa para o botão mais perto o toque que cai fora;
+     por isso vale onde o dedo encostou, não onde o clique chegou. */
+  var dedo = null;
+
+  function toqueValido(ev, b) {
+    var d = dedo;
+    dedo = null;
+    if (!ev.detail) return true;                  // teclado ou leitor de tela
+    if (!d) return false;                         // o dedo não encostou na cápsula
+    var alvo = b.getBoundingClientRect(), topo = alvo.top;
+    if (b.dataset.ir !== 'lancar') topo = U.$('svg', b).getBoundingClientRect().top;
+    return d.y >= topo && d.x >= alvo.left && d.x <= alvo.right;
+  }
+
   function montar() {
     modal = U.$('[data-modal]');
     fechar = U.$('button[data-close-modal]');
 
+    document.addEventListener('pointerdown', function (ev) {
+      dedo = ev.target.closest('.capsula') ? { x: ev.clientX, y: ev.clientY } : null;
+    }, true);
+
     U.$('.capsula').addEventListener('click', function (ev) {
       var b = ev.target.closest('[data-ir]');
-      if (!b) return;
+      if (!b || !toqueValido(ev, b)) return;
       if (b.dataset.ir === 'ajustes') {
         if (modal.hidden) U.$('.topbar [data-action="settings"]').click();
         return;

@@ -116,7 +116,6 @@ html[data-theme="dark"] .switch input:not(:checked) + .switch__box::after { back
     transition: background .28s var(--ease), color .28s var(--ease), transform .2s var(--spring);
     -webkit-tap-highlight-color: transparent;
   }
-  .capsula button:active { transform: scale(.94); }
   .capsula svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
   .capsula [aria-current] { background: rgba(220,180,85,.15); color: var(--gold-2); }
   .capsula .capsula__mais {
@@ -138,7 +137,7 @@ html[data-theme="dark"] .switch input:not(:checked) + .switch__box::after { back
 
 /* com o teclado aberto a cápsula sai da frente do campo */
 @media (max-width: 899px) and (hover: none) {
-  body:has(.input:focus, [data-search]:focus) .capsula { transform: translate(-50%, 140%); opacity: 0; }
+  body:has(.input:focus, [data-search]:focus) .capsula { transform: translate(-50%, 140%); opacity: 0; pointer-events: none; }
 }
 
 /* ---------- gastos: um cartão por mês ---------- */

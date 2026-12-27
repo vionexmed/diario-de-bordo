@@ -1,7 +1,7 @@
 /* ============ service worker: app shell offline ============ */
 /* Troque o número a CADA publicação: o app abre sempre pela cópia guardada, e é
    a mudança deste arquivo que avisa os celulares de que há versão nova. */
-var CACHE = "diario-de-bordo-v15";
+var CACHE = "diario-de-bordo-v16";
 
 var SHELL = [
   './',
